@@ -1,0 +1,50 @@
+{
+  "host": "127.0.0.1",
+  "port": 8765,
+  "twitchChannel": "",
+  "twitchClientId": "",
+  "twitchAccessToken": "",
+  "rewardItems": {
+    "voice": [],
+    "sound": [],
+    "effect": []
+  },
+  "rewardMinutes": {
+    "voice": 20,
+    "sound": 30,
+    "effect": 20
+  },
+  "youtubeChannelId": "",
+  "youtubeApiKey": "",
+  "maxLines": 50,
+  "hideCommands": true,
+  "hideNames": [
+    "StreamElements",
+    "Streamlabs",
+    "Nightbot",
+    "Fossabot",
+    "Moobot",
+    "WizeBot",
+    "SoundAlerts",
+    "KofiStreamBot",
+    "PhantomBot",
+    "Sery_Bot",
+    "Stay_Hydrated_Bot",
+    "Botrix",
+    "MixItUpBot",
+    "Deepbot",
+    "CommanderRoot",
+    "StreamStickers",
+    "PokemonCommunityGame",
+    "AnotherTTVViewer",
+    "Streamholics",
+    "Own3d",
+    "CoeBot",
+    "Konduit",
+    "ScorpBot",
+    "StreamJar",
+    "PretzelRocks",
+    "Songlistbot",
+    "Rainmaker"
+  ]
+}

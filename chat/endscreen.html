@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ending credits</title>
+<link rel="stylesheet" href="endscreen.css">
+</head>
+<body>
+<div class="stage">
+  <div class="glow" aria-hidden="true"><i class="glow-a"></i><i class="glow-b"></i><i class="glow-c"></i></div>
+  <div class="fx fx-orbs" id="orbs"></div>
+  <div class="fx fx-motes" id="motes"></div>
+  <div class="totals-hold" id="totals-hold"></div>
+  <div class="credits-window" id="credits-window">
+    <div class="reel" id="reel"></div>
+  </div>
+  <div class="signoff-hold" id="signoff-hold" hidden></div>
+  <div class="now-playing" id="now-playing" hidden>
+    <div class="now-playing-fill" id="now-playing-fill"></div>
+    <p class="now-playing-title" id="now-playing-title"></p>
+    <p class="now-playing-title now-playing-title-ink" id="now-playing-title-ink" aria-hidden="true"></p>
+  </div>
+</div>
+<script src="/config.js"></script>
+<script src="/theme.js"></script>
+<script src="/effects.js"></script>
+<script>
+const DEMO = {
+  day: "2026-10-27",
+  peakTwitch: 86,
+  peakYoutube: 24,
+  followers: 11,
+  subs: 4,
+  bitsTotal: 1000,
+  bits: [
+    {name: "Ada", total: 500, platform: "twitch"},
+    {name: "Ben", total: 500, platform: "twitch"}
+  ],
+  superTotal: "$35.00",
+  superChats: [
+    {name: "Juniper", total: 2000, display: "$20.00", currency: "$", platform: "youtube"},
+    {name: "Sable", total: 500, display: "$5.00", currency: "$", platform: "youtube"}
+  ],
+  donations: [
+    {name: "Juniper", total: 2000, display: "$20.00", currency: "$", platform: "youtube"},
+    {name: "Ada", total: 1000, display: "$10.00", currency: "$", platform: "twitch"},
+    {name: "Sable", total: 500, display: "$5.00", currency: "$", platform: "youtube"}
+  ],
+  giftSubs: [
+    {name: "Moss", total: 5, platform: "twitch"},
+    {name: "Rio", total: 1, platform: "twitch"}
+  ],
+  giftMemberships: [
+    {name: "Pell", total: 3, platform: "youtube"}
+  ],
+  members: [
+    {name: "Sable", total: 1, platform: "youtube"},
+    {name: "Wren", total: 1, platform: "youtube"}
+  ],
+  newFollows: ["Ada", "Ben", "Nia", "Rio", "Moss", "Pell", "Juniper", "Wren"],
+  newSubscribers: ["Sable", "Kit", "Orin", "Vesper"],
+  selfPaid: [
+    {name: "Ada", platform: "twitch"},
+    {name: "Juniper", platform: "youtube"},
+    {name: "Moss", platform: "twitch"},
+    {name: "Sable", platform: "youtube"},
+    {name: "Rio", platform: "twitch"}
+  ],
+  comments: 40,
+  raids: 2,
+  raiders: [
+    {name: "Pell", viewers: 42, platform: "twitch"},
+    {name: "Moss", viewers: 16, platform: "twitch"}
+  ],
+  raidViewers: 58,
+  streamSeconds: 8040,
+  chatters: 6,
+  commenters: [
+    {name: "Nia", total: 12, platform: "youtube"},
+    {name: "Ada", total: 9, platform: "twitch"},
+    {name: "Ben", total: 7, platform: "twitch"},
+    {name: "Juniper", total: 6, platform: "youtube"},
+    {name: "Moss", total: 4, platform: "twitch"},
+    {name: "Sable", total: 2, platform: "youtube"}
+  ],
+  moments: [
+    {name: "Ben", title: "boss down", at: "2026-10-27T19:40:00Z", offset: 4118, votes: 4, platform: "twitch"},
+    {name: "Ada", title: "the clutch", at: "2026-10-27T20:10:00Z", offset: 7232, votes: 9, platform: "twitch", clipped: true},
+    {name: "Nia", title: "the save", at: "2026-10-27T21:05:00Z", offset: 9034, votes: 2, platform: "youtube"}
+  ],
+  commandUses: [
+    {category: "sound", item: "horn"},
+    {category: "sound", item: "horn"},
+    {category: "sound", item: "rimshot"},
+    {category: "voice", item: "chipmunk"},
+    {category: "voice", item: "chipmunk"},
+    {category: "voice", item: "cave"}
+  ],
+  commandTotals: [
+    {category: "sound", item: "horn", total: 2},
+    {category: "sound", item: "rimshot", total: 1},
+    {category: "voice", item: "chipmunk", total: 2},
+    {category: "voice", item: "cave", total: 1}
+  ],
+  emojis: [
+    {emoji: "🔥", total: 18},
+    {emoji: "😂", total: 14},
+    {emoji: "❤️", total: 11},
+    {emoji: "👏", total: 9},
+    {emoji: "💀", total: 6},
+    {emoji: "🎉", total: 4}
+  ]
+};
+
+const REWARDS = {
+  bits: "VIP for the day",
+  donations: "Voice changer",
+  gifts: "Background effect",
+  chat: "Soundboard"
+};
+
+const params = new URLSearchParams(location.search);
+const demo = params.get("demo") === "1";
+
+function creditName(value) {
+  return String(value == null ? "" : value).replace(/@/g, "").toUpperCase();
+}
+
+function text(value) {
+  return document.createTextNode(value == null ? "" : String(value));
+}
+
+function el(tag, className, value) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (value != null) node.appendChild(text(value));
+  return node;
+}
+
+function count(value) {
+  return Number(value || 0).toLocaleString("en-US");
+}
+
+function clock(seconds) {
+  const value = Number(seconds);
+  if (!isFinite(value) || value < 0) return "";
+  let minutes = Math.round(value / 60);
+  if (value > 0 && minutes < 1) minutes = 1;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (hours) return hours + "h " + rest + "m";
+  return rest + "m";
+}
+
+function summaryStats(data) {
+  const youtubeSubscribers = (data.newSubscribers || []).length;
+  const memberCount = (data.members || []).reduce(function (sum, row) {
+    return sum + Number(row.total || 0);
+  }, 0);
+  const newSubs = Number(data.subs || 0) + memberCount;
+  const raids = Number(data.raids || 0);
+  const chats = Number(data.comments || 0);
+  const hasViewers = data.peakTwitch != null || data.peakYoutube != null;
+  const hasFollowers = data.followers != null || youtubeSubscribers > 0;
+  const hasLength = data.streamSeconds != null && data.streamSeconds !== "";
+  const stats = [];
+  function add(value, label) {
+    if (!(Number(value) > 0)) return;
+    stats.push({value: count(value), label: label});
+  }
+  const viewers = hasViewers ? Number(data.peakTwitch || 0) + Number(data.peakYoutube || 0) : 0;
+  stats.push({value: count(Math.max(0, viewers)), label: "Most viewers"});
+  add(hasFollowers ? Number(data.followers || 0) + youtubeSubscribers : 0, "Followers");
+  add(newSubs, "New subs");
+  add(chats, "Total chats");
+  add(raids, "Raids");
+  const seconds = hasLength ? Number(data.streamSeconds) || 0 : 0;
+  return {stats: stats, length: hasLength ? clock(Math.max(0, seconds)) : ""};
+}
+
+function placeTotals() {
+  const hold = document.getElementById("totals-hold");
+  const parked = hold && hold.dataset.parked === "1";
+  const height = !parked && hold && hold.offsetHeight ? hold.offsetHeight : 0;
+  const tuck = height || 0;
+  document.documentElement.style.setProperty("--totals-space", tuck + "px");
+}
+
+function trophy() {
+  const img = document.createElement("img");
+  img.className = "trophy";
+  img.src = "/trophy.png";
+  img.alt = "";
+  return img;
+}
+
+function platformIcon(platform) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "platform");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("fill", "currentColor");
+  if (platform === "twitch") {
+    path.setAttribute("d", "M4.3 2H2v16h4.2V22l4-4h3.2L22 11.4V2H4.3zm15.2 8.7-3.2 3.2h-3.3l-2.3 2.3v-2.3H6.2V4.3h13.3v6.4zM10 6.2H8.2v5.2H10V6.2zm4.6 0H12.8v5.2h1.8V6.2z");
+  } else if (platform === "youtube") {
+    path.setAttribute("d", "M23 12.2s0-3.2-.4-4.6c-.2-.9-.9-1.6-1.8-1.8C19.2 5.4 12 5.4 12 5.4s-7.2 0-8.8.4c-.9.2-1.6.9-1.8 1.8C1 9 1 12.2 1 12.2s0 3.2.4 4.6c.2.9.9 1.6 1.8 1.8 1.6.4 8.8.4 8.8.4s7.2 0 8.8-.4c.9-.2 1.6-.9 1.8-1.8.4-1.4.4-4.6.4-4.6zM9.8 15.5v-6.6l6.2 3.3-6.2 3.3z");
+  } else return null;
+  svg.appendChild(path);
+  return svg;
+}
+
+function addPlatform(bar, platform) {
+  const icon = platformIcon(platform);
+  if (!icon) return;
+  const mark = el("span", "platform-mark platform-" + platform);
+  mark.setAttribute("role", "img");
+  mark.setAttribute("aria-label", platform === "youtube" ? "YouTube" : "Twitch");
+  mark.appendChild(icon);
+  bar.appendChild(mark);
+}
+
+function section(kind, spec) {
+  const block = el("section", "section section-" + kind);
+  const banner = el("div", "banner");
+  const bar = el("div", "titlebar");
+  const platforms = spec.platforms || (spec.platform ? [spec.platform] : []);
+  platforms.forEach(function (platform) { addPlatform(bar, platform); });
+  bar.appendChild(el("p", "kicker", spec.kicker));
+  if (spec.reward) {
+    const reward = el("p", "reward");
+    reward.appendChild(el("span", "reward-label", "perk:"));
+    reward.appendChild(document.createTextNode(" " + spec.reward));
+    bar.appendChild(reward);
+  } else if (spec.length) {
+    const reward = el("p", "reward");
+    reward.appendChild(el("span", "reward-label", "length:"));
+    reward.appendChild(document.createTextNode(" " + spec.length));
+    bar.appendChild(reward);
+  } else if (spec.mark) {
+    bar.appendChild(el("p", "reward", spec.mark));
+  }
+  banner.appendChild(bar);
+  const body = el("div", "banner-body");
+  if (spec.name) {
+    const nameRow = el("div", "name-row");
+    nameRow.appendChild(trophy());
+    nameRow.appendChild(el("h2", "who", creditName(spec.name)));
+    if (spec.total) nameRow.appendChild(el("p", "total", spec.total));
+    body.appendChild(nameRow);
+  }
+  if (spec.stats && spec.stats.length) {
+    const card = el("div", "card");
+    spec.stats.forEach(function (stat) {
+      const node = el("div", "stat");
+      const figure = el("b", "");
+      if (stat.emoji) figure.appendChild(el("span", "stat-mark", stat.emoji));
+      else figure.appendChild(document.createTextNode(stat.value));
+      node.appendChild(figure);
+      const label = el("span", "stat-label");
+      if (stat.platform) addPlatform(label, stat.platform);
+      label.appendChild(el("span", "label-text", stat.label));
+      node.appendChild(label);
+      card.appendChild(node);
+    });
+    body.appendChild(card);
+  }
+  if (spec.note) body.appendChild(el("p", "note", spec.note));
+  if (spec.total && !spec.name) body.appendChild(el("p", "total", spec.total));
+  if (spec.tiles && spec.tiles.length) {
+    const grid = el("div", "emoji-grid");
+    spec.tiles.forEach(function (tile) {
+      const item = el("span", "emoji-tile");
+      item.appendChild(el("span", "row-mark", tile.emoji));
+      item.appendChild(el("span", "row-count", tile.detail));
+      grid.appendChild(item);
+    });
+    body.appendChild(grid);
+  }
+  if (spec.moments && spec.moments.length) body.appendChild(momentList(spec.moments));
+  if (spec.rows && spec.rows.length) {
+    const list = el("ol", "rows");
+    spec.rows.forEach(function (row) {
+      const item = document.createElement("li");
+      const who = el("span", "row-who");
+      if (row.platform) addPlatform(who, row.platform);
+      who.appendChild(el("span", row.mark ? "row-mark" : "", spec.titles ? row.name : creditName(row.name)));
+      if (row.beside) who.appendChild(el("span", "row-count", row.detail));
+      item.appendChild(who);
+      if (!row.beside) item.appendChild(el("span", "", row.detail));
+      list.appendChild(item);
+    });
+    body.appendChild(list);
+  }
+  if (spec.pool) {
+    const pool = el("p", spec.poolPlain ? "pool pool-plain" : "pool");
+    if (!spec.poolPlain) pool.appendChild(el("span", "", "Total"));
+    pool.appendChild(el("span", "", spec.pool));
+    body.appendChild(pool);
+  }
+  if (spec.splits && spec.splits.length) {
+    const line = el("div", "splits");
+    spec.splits.forEach(function (split) {
+      const item = el("span", "split");
+      if (split.platform) addPlatform(item, split.platform);
+      item.appendChild(el("span", "", split.label));
+      line.appendChild(item);
+    });
+    body.appendChild(line);
+  }
+  if (spec.aside) body.appendChild(el("p", "aside", spec.aside));
+  if (spec.hint) body.appendChild(el("p", "hint", spec.hint));
+  if (spec.recap && spec.recap.length) body.appendChild(recapBlock(spec.recap));
+  banner.appendChild(body);
+  block.appendChild(banner);
+  return block;
+}
+
+function signoff() {
+  const block = el("div", "signoff");
+  block.appendChild(el("p", "signoff-thanks", "THANK YOU FOR WATCHING!"));
+  block.appendChild(el("p", "signoff-soon", "SEE YOU SOON (I hope!)"));
+  return block;
+}
+
+function withPlatform(list, platform) {
+  return (list || []).map(function (person) {
+    if (person && typeof person === "object") {
+      return {name: person.name, platform: person.platform || platform};
+    }
+    return {name: person, platform: platform};
+  }).filter(function (person) { return person.name; });
+}
+
+function recapBlock(groups) {
+  const wrap = el("div", "recap");
+  groups.forEach(function (group) {
+    const block = el("div", "recap-group");
+    const head = el("p", "recap-label");
+    if (group.platform) addPlatform(head, group.platform);
+    head.appendChild(el("span", "label-text", group.label));
+    block.appendChild(head);
+    const names = el("div", group.wide ? "recap-names recap-names-wide" : "recap-names");
+    (group.names || []).forEach(function (person) {
+      const chip = el("span", "recap-name");
+      const who = person && person.name ? person.name : person;
+      if (person && person.platform) addPlatform(chip, person.platform);
+      chip.appendChild(el("span", "recap-who", creditName(who)));
+      if (person && person.detail) chip.appendChild(el("span", "recap-count", person.detail));
+      names.appendChild(chip);
+    });
+    block.appendChild(names);
+    wrap.appendChild(block);
+  });
+  return wrap;
+}
+
+function sameMoneyTotal(rows) {
+  const parts = (rows || []).map(function (row) {
+    const match = String(row.display || "").match(/^(.*?)(\d[\d,]*?(?:\.\d+)?)$/);
+    if (!match) return null;
+    return {prefix: match[1], number: match[2]};
+  });
+  if (!parts.length || parts.some(function (part) { return !part; })) return "";
+  const prefix = parts[0].prefix;
+  const decimals = parts[0].number.indexOf(".") >= 0;
+  if (parts.some(function (part) {
+    return part.prefix !== prefix || (part.number.indexOf(".") >= 0) !== decimals;
+  })) return "";
+  const sum = parts.reduce(function (total, part) {
+    return total + Number(part.number.replace(/,/g, ""));
+  }, 0);
+  if (!isFinite(sum)) return "";
+  if (decimals) return prefix + sum.toFixed(parts[0].number.split(".")[1].length);
+  return prefix + count(sum);
+}
+
+function giftLabel(row) {
+  return count(row.total) + " gifted";
+}
+
+function donationRows(data) {
+  if (data.donations && data.donations.length) return data.donations.slice();
+  return (data.superChats || []).slice();
+}
+
+function giftedRows(data) {
+  if (data.gifted && data.gifted.length) return data.gifted.slice();
+  const rows = [];
+  (data.giftSubs || []).forEach(function (row) {
+    rows.push({name: row.name, total: row.total, platform: row.platform || "twitch", unit: "sub"});
+  });
+  (data.giftMemberships || []).forEach(function (row) {
+    rows.push({name: row.name, total: row.total, platform: row.platform || "youtube", unit: "membership"});
+  });
+  rows.sort(function (a, b) { return Number(b.total || 0) - Number(a.total || 0); });
+  return rows;
+}
+
+function scoreRows(list, detail) {
+  return (list || []).map(function (row) {
+    return {name: row.name, detail: detail(row)};
+  });
+}
+
+function rankedEmojis(data) {
+  return (data.emojis || []).filter(function (row) {
+    return row && row.emoji && Number(row.total || 0) > 0;
+  }).sort(function (a, b) {
+    const gap = Number(b.total || 0) - Number(a.total || 0);
+    if (gap) return gap;
+    return String(a.emoji).localeCompare(String(b.emoji));
+  });
+}
+
+function streamClock(seconds) {
+  const value = Number(seconds);
+  if (!isFinite(value) || value < 0) return "";
+  const whole = Math.floor(value);
+  const hours = Math.floor(whole / 3600);
+  const minutes = Math.floor((whole % 3600) / 60);
+  const secs = whole % 60;
+  function pad(part) { return (part < 10 ? "0" : "") + part; }
+  return hours + ":" + pad(minutes) + ":" + pad(secs);
+}
+
+function commandBoard(data, category) {
+  return (data.commandTotals || []).filter(function (row) {
+    return row && row.category === category && Number(row.total || 0) > 0 && row.item;
+  }).slice().sort(function (a, b) {
+    const gap = Number(b.total || 0) - Number(a.total || 0);
+    if (gap) return gap;
+    return String(a.item).localeCompare(String(b.item));
+  });
+}
+
+function playLabel(total) {
+  const n = Number(total || 0);
+  return count(n) + (n === 1 ? " play" : " plays");
+}
+
+function commandCard(pass, data, category, kind, kicker) {
+  const board = commandBoard(data, category);
+  if (!board.length) return;
+  const leader = board[0];
+  const rows = board.slice(1).map(function (row) {
+    return {name: row.item, detail: playLabel(row.total)};
+  });
+  pass.appendChild(section(kind, {
+    kicker: kicker,
+    name: leader.item,
+    total: playLabel(leader.total),
+    rows: rows
+  }));
+}
+
+function momentList(rows) {
+  const list = el("ol", "rows moment-rows");
+  rows.forEach(function (row) {
+    const item = document.createElement("li");
+    const when = el("span", "moment-when");
+    when.appendChild(el("span", "moment-at", "At"));
+    when.appendChild(el("span", "moment-time", streamClock(row.offset)));
+    item.appendChild(when);
+    const copy = el("span", "moment-copy");
+    copy.appendChild(el("span", "moment-title", creditName(row.title || "moment")));
+    copy.appendChild(el("span", "moment-by", "Clipped by " + creditName(row.name)));
+    item.appendChild(copy);
+    const n = Number(row.votes || 0);
+    const votes = el("span", "moment-votes");
+    votes.appendChild(el("b", "", count(n)));
+    votes.appendChild(el("span", "", n === 1 ? "vote" : "votes"));
+    item.appendChild(votes);
+    list.appendChild(item);
+  });
+  return list;
+}
+
+function rankMoments(rows) {
+  const voted = [];
+  const rest = [];
+  rows.forEach(function (row) {
+    if (Number(row.votes || 0) > 0) voted.push(row);
+    else rest.push(row);
+  });
+  voted.sort(function (a, b) {
+    const gap = Number(b.votes || 0) - Number(a.votes || 0);
+    if (gap) return gap;
+    return String(a.at || "").localeCompare(String(b.at || ""));
+  });
+  rest.sort(function (a, b) {
+    return String(b.at || "").localeCompare(String(a.at || ""));
+  });
+  return voted.concat(rest);
+}
+
+let loopGen = 0;
+
+function render(data) {
+  const reel = document.getElementById("reel");
+  loopGen += 1;
+  reel.ontransitionend = null;
+  reel.style.transition = "none";
+  reel.style.transform = "none";
+  reel.textContent = "";
+  clearHold();
+  const pass = el("div", "pass");
+  const hold = document.getElementById("totals-hold");
+  const summary = summaryStats(data);
+  const stats = summary.stats;
+  hold.textContent = "";
+  if (stats.length || summary.length) {
+    hold.appendChild(section("totals", {
+      kicker: "Stream Summary",
+      length: summary.length,
+      stats: stats
+    }));
+  }
+  const emojis = rankedEmojis(data);
+
+  if (data.bits && data.bits.length) {
+    const leader = data.bits[0];
+    const rows = scoreRows(data.bits.slice(1), function (row) { return count(row.total) + " bits"; });
+    const pool = data.bits.reduce(function (sum, row) { return sum + Number(row.total || 0); }, 0);
+    pass.appendChild(section("bits", {
+      kicker: "Most Bits Today",
+      reward: REWARDS.bits,
+      name: leader.name,
+      total: count(leader.total) + " bits",
+      rows: rows,
+      pool: rows.length ? count(pool) + " bits" : ""
+    }));
+  }
+  const donations = donationRows(data);
+  if (donations.length) {
+    const top = donations[0];
+    const rest = donations.slice(1);
+    const rows = rest.map(function (row) {
+      return {name: row.name, platform: row.platform, detail: row.display || count(row.total)};
+    });
+    pass.appendChild(section("donations", {
+      kicker: "Biggest donation of the day",
+      reward: REWARDS.donations,
+      name: top.name,
+      total: top.display || count(top.total),
+      rows: rows,
+      pool: rows.length ? sameMoneyTotal(donations) : ""
+    }));
+  }
+  const gifted = giftedRows(data);
+  if (gifted.length) {
+    const leader = gifted[0];
+    const rest = gifted.slice(1);
+    const pool = gifted.reduce(function (sum, row) { return sum + Number(row.total || 0); }, 0);
+    const rows = rest.map(function (row) {
+      return {name: row.name, platform: row.platform, detail: giftLabel(row)};
+    });
+    pass.appendChild(section("gifts", {
+      kicker: "Most Gifted Today",
+      reward: REWARDS.gifts,
+      name: leader.name,
+      total: giftLabel(leader),
+      rows: rows,
+      pool: rows.length ? count(pool) + " gifted" : ""
+    }));
+  }
+  if (data.commenters && data.commenters.length) {
+    const leader = data.commenters[0];
+    const won = Number(leader.total || 0);
+    const rows = data.commenters.slice(1, 11).map(function (row) {
+      const n = Number(row.total || 0);
+      return {
+        name: row.name,
+        platform: row.platform,
+        detail: count(n) + (n === 1 ? " comment" : " comments")
+      };
+    });
+    pass.appendChild(section("chat", {
+      kicker: "Most Comments Today",
+      reward: REWARDS.chat,
+      name: leader.name,
+      total: count(won) + (won === 1 ? " comment" : " comments"),
+      rows: rows
+    }));
+  }
+  commandCard(pass, data, "sound", "sound", "Most played sound FX");
+  commandCard(pass, data, "voice", "voice", "Most played voice change");
+  if (data.moments && data.moments.length) {
+    const board = rankMoments(data.moments);
+    pass.appendChild(section("moment", {
+      kicker: "Moments",
+      moments: board
+    }));
+  }
+
+  const follows = withPlatform(data.newFollows, "twitch").concat(withPlatform(data.newSubscribers, "youtube"));
+  const paid = withPlatform(data.selfPaid, "");
+  const raiders = (data.raiders || []).map(function (row) {
+    const viewers = Number(row.viewers || 0);
+    return {
+      name: row.name,
+      platform: row.platform || "twitch",
+      detail: viewers > 0 ? "with " + count(viewers) : ""
+    };
+  }).filter(function (row) { return row.name; });
+  const recap = [];
+  if (follows.length) recap.push({label: "Followers and subscribers", names: follows});
+  if (paid.length) recap.push({label: "Subs and memberships", names: paid});
+  if (raiders.length) recap.push({label: "Raiders", names: raiders, wide: true});
+  if (recap.length) {
+    pass.appendChild(section("joined", {
+      kicker: "Shoutouts and Thank yous",
+      recap: recap
+    }));
+  }
+  if (emojis.length) {
+    const tiles = emojis.slice(0, 10).map(function (row) {
+      return {emoji: row.emoji, detail: "x" + count(row.total)};
+    });
+    pass.appendChild(section("emoji", {
+      kicker: "Top emojis of the day",
+      tiles: tiles
+    }));
+  }
+
+  if (!pass.querySelector(".section") && !stats.length) {
+    pass.appendChild(el("p", "empty", "Nobody was here for the stream. That's okay. There is always the next one."));
+  }
+  pass.appendChild(signoff());
+  reel.appendChild(pass);
+  hold.dataset.parked = "1";
+  hold.style.transition = "none";
+  hold.style.transform = hold.offsetHeight ? "translateY(" + window.innerHeight + "px)" : "";
+  document.documentElement.style.setProperty("--totals-space", "0px");
+  armLoop(reel, loopGen);
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(placeTotals);
+  }
+}
+
+function clearHold() {
+  const hold = document.getElementById("signoff-hold");
+  if (!hold) return;
+  hold.style.transition = "none";
+  hold.style.top = "50%";
+  hold.style.transform = "translateY(-50%)";
+  hold.textContent = "";
+  hold.hidden = true;
+}
+
+function armLoop(reel, gen) {
+  const pass = reel.querySelector(".pass");
+  const sign = pass && pass.querySelector(".signoff");
+  if (!pass || !sign) return;
+  const frame = document.getElementById("credits-window");
+  const speed = Math.max(42, frame.clientHeight / 20);
+  let timer = 0;
+  let move = 0;
+  let currentY = 0;
+
+  function alive() {
+    return gen === loopGen;
+  }
+
+  function bannerColor(node) {
+    const banner = node && node.querySelector(".banner");
+    if (!banner) return "";
+    return getComputedStyle(banner).backgroundColor;
+  }
+
+  function paintLip() {
+    const bar = document.getElementById("totals-hold");
+    if (!bar) return;
+    const line = bar.getBoundingClientRect().bottom;
+    const sections = pass.querySelectorAll(".section");
+    let gone = null;
+    let crossing = null;
+    for (let i = 0; i < sections.length; i++) {
+      const box = sections[i].getBoundingClientRect();
+      if (box.bottom <= line + 0.5) gone = sections[i];
+      else if (box.top < line) {
+        crossing = sections[i];
+        break;
+      } else break;
+    }
+    const chosen = bannerColor(crossing) || bannerColor(gone) || bannerColor(bar.querySelector(".section"));
+    if (chosen) bar.style.setProperty("--totals-lip", chosen);
+  }
+
+  function watchLip() {
+    function tick() {
+      if (!alive()) return;
+      paintLip();
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  function glide(node, fromY, toY, assign, done) {
+    const token = ++move;
+    node._glide = token;
+    node.style.transition = "none";
+    const distance = toY - fromY;
+    if (!alive() || Math.abs(distance) < 1) {
+      node.style.transform = "translateY(" + toY + "px)";
+      if (assign) assign(toY);
+      if (done) done();
+      return;
+    }
+    const start = performance.now();
+    const ms = Math.max(400, (Math.abs(distance) / speed) * 1000);
+    function step(now) {
+      if (node._glide !== token || !alive()) return;
+      const t = Math.min(1, (now - start) / ms);
+      const y = fromY + distance * t;
+      node.style.transform = "translateY(" + y + "px)";
+      if (assign) assign(y);
+      if (t < 1) {
+        requestAnimationFrame(step);
+        return;
+      }
+      if (done) done();
+    }
+    requestAnimationFrame(step);
+  }
+
+  function scrollTo(y, done) {
+    glide(reel, currentY, y, function (value) { currentY = value; }, done);
+  }
+
+  function snapTransform(node, value) {
+    node.style.transition = "none";
+    void node.offsetWidth;
+    node.style.transform = value;
+  }
+
+  function parkTotalsBelow() {
+    const bar = document.getElementById("totals-hold");
+    if (!bar) return;
+    bar.dataset.parked = "1";
+    document.documentElement.style.setProperty("--totals-space", "0px");
+    snapTransform(bar, bar.offsetHeight ? "translateY(" + window.innerHeight + "px)" : "");
+  }
+
+  function stickTotals(done) {
+    const bar = document.getElementById("totals-hold");
+    if (!bar || !bar.offsetHeight) {
+      done();
+      return;
+    }
+    bar.dataset.parked = "1";
+    glide(bar, window.innerHeight, 0, null, function () {
+      if (!alive()) return;
+      bar.dataset.parked = "";
+      placeTotals();
+      done();
+    });
+  }
+
+  function parkCardsBelow() {
+    currentY = Math.max(frame.clientHeight, window.innerHeight);
+    snapTransform(reel, "translateY(" + currentY + "px)");
+  }
+
+  function parkCardsJustOut() {
+    const first = pass.querySelector(".section, .empty");
+    if (!first) {
+      parkCardsBelow();
+      return;
+    }
+    const top = first.getBoundingClientRect().top;
+    currentY += frame.getBoundingClientRect().bottom + 40 - top;
+    snapTransform(reel, "translateY(" + currentY + "px)");
+  }
+
+  function releaseBar(done) {
+    const bar = document.getElementById("totals-hold");
+    if (!bar || bar.dataset.parked === "1" || !bar.offsetHeight) {
+      if (done) done();
+      return;
+    }
+    const seenTop = frame.getBoundingClientRect().top;
+    const y = currentY;
+    bar.dataset.parked = "1";
+    document.documentElement.style.setProperty("--totals-space", "0px");
+    const nextTop = frame.getBoundingClientRect().top;
+    currentY = seenTop + y - nextTop;
+    snapTransform(reel, "translateY(" + currentY + "px)");
+    glide(bar, 0, -bar.getBoundingClientRect().height, null, function () {
+      if (done) done();
+    });
+  }
+
+  function pinThanks() {
+    const hold = document.getElementById("signoff-hold");
+    const stage = hold.parentElement;
+    const box = sign.getBoundingClientRect();
+    const stageBox = stage.getBoundingClientRect();
+    hold.hidden = false;
+    hold.style.transition = "none";
+    hold.style.top = (box.top - stageBox.top) + "px";
+    hold.style.transform = "none";
+    hold.textContent = "";
+    const copy = sign.cloneNode(true);
+    copy.classList.remove("is-source");
+    hold.appendChild(copy);
+    sign.classList.add("is-source");
+    const thanks = copy.querySelector(".signoff-thanks");
+    if (thanks) thanks.classList.add("is-paused");
+  }
+
+  function rollThanksOff(done) {
+    const hold = document.getElementById("signoff-hold");
+    const thanks = hold.querySelector(".signoff-thanks");
+    if (thanks) thanks.classList.remove("is-paused");
+    const box = hold.getBoundingClientRect();
+    glide(hold, 0, -(box.bottom + 24), null, function () {
+      clearHold();
+      if (alive()) done();
+    });
+  }
+
+  function clearCards(done) {
+    const cards = pass.querySelectorAll(".section, .empty");
+    const lastCard = cards[cards.length - 1];
+    const stageTop = frame.parentElement.getBoundingClientRect().top;
+    const cardBottom = lastCard ? lastCard.getBoundingClientRect().bottom : stageTop;
+    const distance = stageTop - cardBottom - 8;
+    if (distance >= -1) {
+      done();
+      return;
+    }
+    scrollTo(currentY + distance, done);
+  }
+
+  function restOnThanks(done) {
+    const holdFor = 8500;
+    const frameTop = frame.getBoundingClientRect().top;
+    const frameMid = frameTop + frame.clientHeight / 2;
+    const signBox = sign.getBoundingClientRect();
+    const signMid = signBox.top + signBox.height / 2;
+    scrollTo(currentY + (frameMid - signMid), function () {
+      if (!alive()) return;
+      pinThanks();
+      const heldAt = performance.now();
+      const stage = document.querySelector(".stage");
+      if (stage) stage.classList.add("is-thanks-only");
+      clearCards(function () {
+        if (!alive()) return;
+        releaseBar(function () {
+          if (!alive()) return;
+          const wait = Math.max(0, holdFor - (performance.now() - heldAt));
+          timer = window.setTimeout(function () {
+            if (!alive()) return;
+            rollThanksOff(done);
+          }, wait);
+        });
+      });
+    });
+  }
+
+  function run() {
+    if (!alive()) return;
+    window.clearTimeout(timer);
+    clearHold();
+    const stage = document.querySelector(".stage");
+    if (stage) stage.classList.remove("is-thanks-only");
+    sign.classList.remove("is-source");
+    parkTotalsBelow();
+    parkCardsBelow();
+    timer = window.setTimeout(function () {
+      if (!alive()) return;
+      stickTotals(function () {
+        parkCardsJustOut();
+        restOnThanks(function () { run(); });
+      });
+    }, 80);
+  }
+
+  watchLip();
+  run();
+}
+
+if (demo) {
+  render(DEMO);
+} else {
+  const day = (params.get("day") || "").trim();
+  const statsPath = day ? "/stats?day=" + encodeURIComponent(day) : "/stats";
+  fetch(statsPath).then(function (response) {
+    if (!response.ok) throw new Error("stats");
+    return response.json();
+  }).then(render).catch(function () {
+    render({});
+  });
+}
+
+window.addEventListener("resize", placeTotals);
+
+function startAlbum() {
+  const level = 0.45;
+  const players = [0, 1].map(function (index) {
+    const audio = document.createElement("audio");
+    audio.id = "endscreen-album-" + index;
+    audio.preload = "auto";
+    audio.volume = 0;
+    document.body.appendChild(audio);
+    return audio;
+  });
+  let tracks = [];
+  let last = "";
+  let active = 0;
+  let mixing = false;
+  let pending = "";
+  let colorIndex = 0;
+  let colorTrack = "";
+
+  function pick() {
+    if (!tracks.length) return "";
+    if (tracks.length === 1) return tracks[0];
+    let choice = last;
+    while (choice === last) {
+      choice = tracks[Math.floor(Math.random() * tracks.length)];
+    }
+    return choice;
+  }
+
+  function url(name) {
+    return "/album/track?name=" + encodeURIComponent(name);
+  }
+
+  function songTitle(filename) {
+    let name = String(filename || "").replace(/\.[^.]+$/, "");
+    name = name.replace(/^(?:AAM\d+_\d+_|\d{1,2}-)/i, "");
+    name = name.replace(/(?:^|[\s_-])(?:full|main)(?:[\s_-]+[A-Za-z]*\d+)?$/i, "");
+    name = name.replace(/[\s_-]+[A-Z]{1,4}\d{3,}$/i, "");
+    name = name.replace(/[_-]+/g, " ");
+    name = name.replace(/([a-z])([A-Z])/g, "$1 $2");
+    name = name.replace(/([A-Za-z])(\d)/g, "$1 $2");
+    name = name.replace(/(\d)([A-Za-z])/g, "$1 $2");
+    return name.replace(/\s+/g, " ").trim();
+  }
+
+  function play(player, name) {
+    if (!name) return;
+    last = name;
+    player.dataset.track = name;
+    if (player.getAttribute("src") !== url(name)) {
+      player.src = url(name);
+      player.load();
+    }
+    const started = player.play();
+    if (started && started.catch) started.catch(function () {});
+  }
+
+  function paintNowPlaying() {
+    const row = document.getElementById("now-playing");
+    const fill = document.getElementById("now-playing-fill");
+    const title = document.getElementById("now-playing-title");
+    const ink = document.getElementById("now-playing-title-ink");
+    const current = players[active];
+    const incoming = players[1 - active];
+    const shown = mixing && incoming.volume >= current.volume ? incoming : current;
+    const duration = shown.duration;
+    const stage = document.querySelector(".stage");
+    if (stage && stage.classList.contains("is-thanks-only")) {
+      row.hidden = true;
+      document.documentElement.style.setProperty("--now-line", "0px");
+      return;
+    }
+    if (!shown.dataset.track || !duration || !isFinite(duration)) {
+      row.hidden = true;
+      document.documentElement.style.setProperty("--now-line", "0px");
+      return;
+    }
+    const played = Math.max(0, Math.min(1, shown.currentTime / duration));
+    const colors = (window.QAULITY_THEME && window.QAULITY_THEME.colors) || ["#e06aa8", "#e2ac2b", "#49b7ef"];
+    if (shown.dataset.track !== colorTrack) {
+      if (colorTrack) colorIndex = (colorIndex + 1) % colors.length;
+      colorTrack = shown.dataset.track;
+      fill.style.background = colors[colorIndex];
+    }
+    const label = "Now Playing: " + songTitle(shown.dataset.track);
+    if (title.textContent !== label) {
+      title.textContent = label;
+      ink.textContent = label;
+    }
+    const percent = (played * 100) + "%";
+    fill.style.width = percent;
+    row.style.setProperty("--played", percent);
+    row.hidden = false;
+    document.documentElement.style.setProperty("--now-line", row.offsetHeight + "px");
+  }
+
+  function fadeSpan(audio) {
+    const duration = audio.duration;
+    if (!duration || !isFinite(duration)) return 2.5;
+    return Math.min(2.5, Math.max(0.45, duration * 0.12));
+  }
+
+  function finishMix() {
+    if (!mixing) return;
+    const previous = players[active];
+    const next = players[1 - active];
+    next.volume = level;
+    previous.pause();
+    previous.volume = 0;
+    active = 1 - active;
+    mixing = false;
+    pending = "";
+  }
+
+  function tick() {
+    const current = players[active];
+    const next = players[1 - active];
+    const duration = current.duration;
+    if (tracks.length && duration && isFinite(duration) && !current.paused) {
+      const span = fadeSpan(current);
+      const left = duration - current.currentTime;
+      if (!pending && left <= span + 8) {
+        pending = pick();
+        if (pending) {
+          next.src = url(pending);
+          next.load();
+        }
+      }
+      if (!mixing && pending && left <= span) {
+        mixing = true;
+        next.volume = 0;
+        play(next, pending);
+      }
+      if (mixing) {
+        const amount = Math.max(0, Math.min(1, left / span));
+        current.volume = amount * level;
+        next.volume = (1 - amount) * level;
+        if (left <= 0.05) finishMix();
+      }
+    }
+    paintNowPlaying();
+    window.requestAnimationFrame(tick);
+  }
+
+  players.forEach(function (audio) {
+    audio.addEventListener("ended", function () {
+      if (audio !== players[active]) return;
+      if (!mixing) {
+        pending = pending || pick();
+        play(players[1 - active], pending);
+        mixing = true;
+      }
+      finishMix();
+    });
+    audio.addEventListener("error", function () {
+      const code = audio.error && audio.error.code;
+      if (!code || code === 1) return;
+      if (audio !== players[active] || mixing) return;
+      window.setTimeout(function () {
+        pending = "";
+        const name = pick();
+        play(audio, name);
+        audio.volume = level;
+      }, 400);
+    });
+  });
+
+  fetch("/album").then(function (response) {
+    if (!response.ok) throw new Error("album");
+    return response.json();
+  }).then(function (data) {
+    tracks = (data && data.tracks) || [];
+    const name = pick();
+    play(players[0], name);
+    players[0].volume = level;
+    window.requestAnimationFrame(tick);
+  }).catch(function () {});
+}
+
+startAlbum();
+</script>
+</body>
+</html>

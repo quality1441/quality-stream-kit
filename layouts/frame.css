@@ -1,0 +1,468 @@
+@font-face {
+  font-family: Anton;
+  src: url("../fonts/Anton-Regular.ttf") format("truetype");
+  font-display: block;
+}
+
+/* 2560x1440. Chat source sits at 2004,128 and is 492x1248.
+   Just Chatting game well is 56,72 1840x1056 (capture 80,96 1792x1008). */
+
+html, body {
+  margin: 0;
+  width: 2560px;
+  height: 1440px;
+  overflow: hidden;
+  background: var(--stage-bg, #07080a);
+}
+
+.stage {
+  position: relative;
+  width: 2560px;
+  height: 1440px;
+  overflow: hidden;
+  background: var(--stage-bg, #07080a);
+}
+
+.glow {
+  position: absolute;
+  inset: -12%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.glow i {
+  position: absolute;
+  inset: 0;
+}
+
+.glow-a {
+  background:
+    radial-gradient(ellipse at 30% 42%, rgba(226, 172, 43, 0.5), transparent 48%),
+    radial-gradient(ellipse at 68% 62%, rgba(140, 62, 18, 0.46), transparent 54%);
+  animation: glow-breathe 24s ease-in-out infinite;
+}
+
+.glow-b {
+  background:
+    radial-gradient(ellipse at 18% 28%, rgba(96, 206, 255, 0.82), transparent 56%),
+    radial-gradient(ellipse at 74% 72%, rgba(40, 104, 230, 0.74), transparent 62%);
+  animation: glow-breathe 24s ease-in-out -16s infinite;
+}
+
+.glow-c {
+  background:
+    radial-gradient(ellipse at 32% 50%, rgba(186, 86, 150, 0.44), transparent 48%),
+    radial-gradient(ellipse at 64% 56%, rgba(78, 24, 86, 0.48), transparent 54%);
+  animation: glow-breathe 24s ease-in-out -8s infinite;
+}
+
+@keyframes glow-breathe {
+  0%, 52%, 100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+  16%, 34% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+.game-well,
+.chat-column {
+  animation: border-breathe 24s ease-in-out infinite;
+}
+
+.game-well {
+  position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
+  left: 56px;
+  top: 72px;
+  width: 1840px;
+  height: 1056px;
+  border: 4px solid #e2ac2b;
+  background: #101216;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@keyframes border-breathe {
+  0%, 100% { border-color: #e06aa8; }
+  22% { border-color: #e2ac2b; }
+  58% { border-color: #49b7ef; }
+  88% { border-color: #e06aa8; }
+}
+
+@keyframes bar-breathe {
+  0%, 100% { background-color: #e06aa8; }
+  22% { background-color: #e2ac2b; }
+  58% { background-color: #49b7ef; }
+  88% { background-color: #e06aa8; }
+}
+
+.game-well span {
+  font-family: Anton, Impact, sans-serif;
+  font-size: 28px;
+  letter-spacing: 0.22em;
+  color: #fff;
+  opacity: 0.28;
+}
+
+.chat-column {
+  position: absolute;
+  z-index: 3;
+  left: 1980px;
+  top: 40px;
+  width: 540px;
+  height: 1360px;
+  box-sizing: border-box;
+  border: 4px solid #e2ac2b;
+  background: rgba(12, 13, 16, 0.68);
+  padding: 28px 20px 0;
+  color: #fff;
+  font-family: Anton, Impact, sans-serif;
+}
+
+.chat-head {
+  font-size: 36px;
+  line-height: 1;
+  letter-spacing: 0.18em;
+}
+
+.chat-rule {
+  height: 4px;
+  margin-top: 8px;
+  width: calc(100% - 0.18em);
+  background: #e2ac2b;
+  animation: bar-breathe 24s ease-in-out infinite;
+}
+
+.brb-mark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1980px;
+  height: 1440px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-family: Anton, Impact, sans-serif;
+}
+
+.name {
+  font-size: 210px;
+  line-height: 0.85;
+  letter-spacing: 0.01em;
+  transform: scaleX(1.16);
+  text-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+.tv {
+  font-size: 0.72em;
+  margin-left: 0.08em;
+}
+
+.lockup {
+  margin-top: 32px;
+  width: max-content;
+  max-width: 1500px;
+}
+
+.line {
+  font-size: 72px;
+  letter-spacing: 0.22em;
+  line-height: 1;
+  text-align: center;
+}
+
+.rule {
+  width: calc(100% - 0.22em);
+  height: 8px;
+  margin-top: 16px;
+  background: #e2ac2b;
+  animation: bar-breathe 24s ease-in-out infinite;
+}
+
+.brb-orbit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border-radius: 50%;
+  border: 3px solid transparent;
+  pointer-events: none;
+}
+
+.brb-orbit-a {
+  width: 980px;
+  height: 980px;
+  margin: -490px 0 0 -490px;
+  border-top-color: #e2ac2b;
+  border-left-color: rgba(226, 172, 43, 0.4);
+  animation: orbit-spin 34s linear infinite, arc-a 24s ease-in-out infinite;
+}
+
+.brb-orbit-b {
+  width: 1140px;
+  height: 1140px;
+  margin: -570px 0 0 -570px;
+  border-bottom-color: #e2ac2b;
+  border-right-color: rgba(226, 172, 43, 0.28);
+  animation: orbit-spin 48s linear infinite reverse, arc-b 24s ease-in-out infinite;
+}
+
+.brb-mark .name,
+.brb-mark .lockup,
+.brb-mark .tag {
+  position: relative;
+  z-index: 5;
+}
+
+@keyframes orbit-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes arc-a {
+  0%, 100% {
+    border-top-color: #e06aa8;
+    border-left-color: rgba(224, 106, 168, 0.4);
+  }
+  22% {
+    border-top-color: #e2ac2b;
+    border-left-color: rgba(226, 172, 43, 0.4);
+  }
+  58% {
+    border-top-color: #49b7ef;
+    border-left-color: rgba(73, 183, 239, 0.4);
+  }
+  88% {
+    border-top-color: #e06aa8;
+    border-left-color: rgba(224, 106, 168, 0.4);
+  }
+}
+
+@keyframes arc-b {
+  0%, 100% {
+    border-bottom-color: #e06aa8;
+    border-right-color: rgba(224, 106, 168, 0.28);
+  }
+  22% {
+    border-bottom-color: #e2ac2b;
+    border-right-color: rgba(226, 172, 43, 0.28);
+  }
+  58% {
+    border-bottom-color: #49b7ef;
+    border-right-color: rgba(73, 183, 239, 0.28);
+  }
+  88% {
+    border-bottom-color: #e06aa8;
+    border-right-color: rgba(224, 106, 168, 0.28);
+  }
+}
+
+.tag {
+  margin-top: 28px;
+  font-size: 30px;
+  letter-spacing: 0.32em;
+  opacity: 0.82;
+}
+
+.sep {
+  display: inline-block;
+  width: 0.85em;
+  letter-spacing: 0;
+  text-align: center;
+}
+
+.sep i {
+  display: inline-block;
+  width: 0.22em;
+  height: 0.22em;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: 0.16em;
+}
+
+.fx {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.fx i { position: absolute; }
+
+.fx-motes i {
+  border-radius: 50%;
+  opacity: 0.85;
+  animation-name: drift;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+
+.fx-orbs i {
+  border-radius: 50%;
+  filter: blur(42px);
+  background: radial-gradient(circle, var(--c), transparent 70%);
+  animation-duration: 38s, 24s;
+  animation-delay: var(--lag, 0s), var(--fade, 0s);
+  animation-timing-function: ease-in-out, ease-in-out;
+  animation-iteration-count: infinite, infinite;
+  animation-direction: alternate, normal;
+  animation-name: drift, orb-match;
+}
+
+@keyframes orb-match {
+  0%, 52%, 100% { opacity: 0.82; }
+  16%, 34% { opacity: 0; }
+}
+
+@keyframes drift {
+  from { transform: translate(0, 0); }
+  to { transform: translate(var(--dx), var(--dy)); }
+}
+
+.shape-field {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.shape-set {
+  position: absolute;
+  inset: 0;
+  animation: geo-in 0.8s ease forwards;
+}
+
+.shape-set.leaving {
+  animation: geo-out 0.8s ease forwards;
+}
+
+.floater-field {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.floater-set {
+  position: absolute;
+  inset: 0;
+  animation: geo-in 0.8s ease forwards;
+}
+
+.floater-set.leaving {
+  animation: geo-out 0.8s ease forwards;
+}
+
+.geo-drift {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.geo-drift.born {
+  animation: geo-in 0.28s ease both;
+}
+
+.geo-drift.gone {
+  animation: geo-out 0.38s ease forwards;
+}
+
+.geo {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--s);
+  height: var(--s);
+  margin-left: calc(var(--s) / -2);
+  margin-top: calc(var(--s) / -2);
+  color: #e2ac2b;
+  animation-name: geo-hue, orbit-spin;
+  animation-duration: 24s, var(--dur);
+  animation-timing-function: ease-in-out, linear;
+  animation-iteration-count: infinite, infinite;
+  animation-delay: var(--lag), var(--spin-lag, 0s);
+}
+
+.geo-center {
+  left: 50%;
+  top: 50%;
+}
+
+.geo.reverse {
+  animation-direction: normal, reverse;
+}
+
+.no-spin .geo,
+.no-spin .geo.reverse {
+  animation-name: geo-hue;
+  animation-duration: 24s;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-delay: var(--lag);
+  animation-direction: normal;
+}
+
+.geo-circle {
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 3px solid currentColor;
+}
+
+.geo-center.geo-circle {
+  border-color: transparent;
+  border-top-color: currentColor;
+  border-left-color: currentColor;
+}
+
+.geo-center.geo-circle.reverse {
+  border-top-color: transparent;
+  border-left-color: transparent;
+  border-bottom-color: currentColor;
+  border-right-color: currentColor;
+}
+
+.geo-square {
+  box-sizing: border-box;
+  border: 3px solid currentColor;
+}
+
+.geo-triangle svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.geo-triangle polygon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linejoin: miter;
+  vector-effect: non-scaling-stroke;
+}
+
+@keyframes geo-hue {
+  0%, 100% { color: #e06aa8; }
+  22% { color: #e2ac2b; }
+  58% { color: #49b7ef; }
+  88% { color: #e06aa8; }
+}
+
+@keyframes geo-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes geo-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}

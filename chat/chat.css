@@ -1,0 +1,226 @@
+/* Chat styling. Edit these.
+   --name-color-override: off, or on to ignore name colors from Twitch and YouTube.
+   --name-color-random: off, or on to give each remaining name its own color.
+   --name-color-set: none, or colors to pick from. none generates a color per name.
+   --name-color-exclude: colors that are never used. #000 and #fff match the full forms.
+   --platform-mark: inline-block, or none to hide the Twitch and YouTube marks. */
+
+:root {
+  --chat-size: 22px;
+  --name-color: #e2ac2b;
+  --name-color-override: off;
+  --name-color-random: off;
+  --name-color-set: none;
+  --name-color-exclude: #000000 #ffffff;
+  --message-color: #f3efe6;
+  --row-gap: 12px;
+  --platform-mark: inline-block;
+  --emote-size: 28px;
+  --message-life: 30s;
+  --message-fade: 0.8s;
+  --twitch-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%239146FF' d='M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0 1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z'/%3E%3C/svg%3E");
+  --youtube-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23FF0000' d='M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814z'/%3E%3Cpath fill='%23fff' d='M9.545 15.568V8.432L15.818 12z'/%3E%3C/svg%3E");
+}
+
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  color: var(--message-color);
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: var(--chat-size);
+  line-height: 1.35;
+}
+
+.log {
+  box-sizing: border-box;
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--row-gap);
+  padding: 4px 2px 2px;
+}
+
+.log::-webkit-scrollbar {
+  display: none;
+}
+
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+  overflow-wrap: anywhere;
+}
+
+html[data-page="fade"] .row {
+  transition: opacity var(--message-fade) ease;
+}
+
+html[data-page="fade"] .row.fading,
+html[data-page="fade"] .row.aged {
+  opacity: 0;
+}
+
+html[data-page="fade"] .row.aged {
+  display: none;
+}
+
+.row[data-platform="twitch"] { --mark: var(--twitch-mark); }
+.row[data-platform="youtube"] { --mark: var(--youtube-mark); }
+
+.mark {
+  display: var(--platform-mark);
+  flex: none;
+  width: 0.95em;
+  height: 0.95em;
+  margin-top: 0.2em;
+  background: var(--mark) center / contain no-repeat;
+}
+
+.line {
+  margin: 0;
+  min-width: 0;
+}
+
+.text-list {
+  display: block;
+}
+
+.reward-text {
+  color: #e2ac2b;
+  font-weight: 700;
+}
+
+.notice-text {
+  font-weight: 700;
+}
+
+.row.notice[data-platform="twitch"] .notice-text {
+  color: #9146ff;
+}
+
+.row.notice[data-platform="youtube"] .notice-text {
+  color: #ff0033;
+}
+
+.confetti {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.confetti-bit {
+  position: absolute;
+  border-radius: 2px;
+  opacity: 1;
+  animation: confetti-fall 2.8s linear forwards;
+}
+
+@keyframes confetti-fall {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--dx), var(--dy), 0) rotate(var(--spin));
+  }
+}
+
+.badge {
+  height: 1em;
+  width: 1em;
+  vertical-align: -0.15em;
+  margin-right: 0.2em;
+}
+
+.name {
+  color: var(--name-color);
+  font-weight: 700;
+  margin-right: 0.4em;
+}
+
+.emote {
+  height: var(--emote-size);
+  width: auto;
+  vertical-align: middle;
+  margin: 0 1px;
+}
+
+.status {
+  margin: 0;
+  opacity: 0.55;
+  font-size: 0.86em;
+  letter-spacing: 0.08em;
+}
+
+.feed-alert {
+  position: fixed;
+  top: 6px;
+  right: 6px;
+  z-index: 4;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--message-color);
+  font: inherit;
+  cursor: help;
+  overflow: visible;
+}
+
+.feed-alert[hidden] {
+  display: none;
+}
+
+.feed-icon {
+  display: none;
+  width: 28px;
+  height: 28px;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.85));
+}
+
+.feed-alert[data-level="warn"] .feed-icon-warn,
+.feed-alert[data-level="error"] .feed-icon-error {
+  display: block;
+}
+
+.feed-alert-text {
+  display: none;
+  position: absolute;
+  top: 34px;
+  right: 0;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 16px));
+  padding: 8px 10px;
+  background: rgba(12, 12, 14, 0.94);
+  color: #f3efe6;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.35;
+  text-align: left;
+  white-space: normal;
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+}
+
+.feed-alert:hover .feed-alert-text,
+.feed-alert:focus .feed-alert-text,
+.feed-alert:focus-visible .feed-alert-text {
+  display: block;
+}

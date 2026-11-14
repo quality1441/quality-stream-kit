@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>QAULITY reward</title>
+<link rel="stylesheet" href="rewardalert.css">
+</head>
+<body>
+<div id="stage" class="stage" hidden>
+  <div class="rig" id="rig">
+  <div class="fireworks" id="fireworks" aria-hidden="true"></div>
+  <article class="card" id="card">
+    <div class="copy">
+      <p class="leader">
+        <span class="platform" id="platform"></span>
+        <span class="kicker" id="kicker"></span>
+      </p>
+      <p class="who" id="name"></p>
+      <p class="award" id="award"></p>
+    </div>
+  </article>
+  </div>
+</div>
+<script>
+const DROP = 1100;
+const HOLD = 4000;
+const FALL = 900;
+const PLATFORMS = {twitch: "Twitch", youtube: "YouTube"};
+
+const stage = document.getElementById("stage");
+const card = document.getElementById("card");
+const fireworks = document.getElementById("fireworks");
+const LEADERS = {
+  bits: "Most bits leader",
+  donations: "Biggest donation leader",
+  gifts: "Most gifted leader",
+  chat: "Most comments leader"
+};
+
+const kickerEl = document.getElementById("kicker");
+const nameEl = document.getElementById("name");
+const platformEl = document.getElementById("platform");
+const awardEl = document.getElementById("award");
+const params = new URLSearchParams(location.search);
+const demo = params.get("demo") === "1";
+
+const queue = [];
+let showing = false;
+let timers = [];
+
+function later(fn, ms) {
+  const id = window.setTimeout(fn, ms);
+  timers.push(id);
+}
+
+function clearTimers() {
+  timers.forEach(window.clearTimeout);
+  timers = [];
+}
+
+function dot(className, color, delay, size) {
+  const el = document.createElement("i");
+  el.className = className;
+  el.style.setProperty("--c", color);
+  el.style.setProperty("--delay", delay + "ms");
+  el.style.width = size + "px";
+  el.style.height = size + "px";
+  fireworks.appendChild(el);
+  return el;
+}
+
+function boom(burst) {
+  const shell = dot("shell", burst.color, burst.delay, 8);
+  shell.style.setProperty("--x", burst.x + "px");
+  shell.style.setProperty("--y", burst.y + "px");
+  for (let i = 0; i < burst.count; i++) {
+    const turn = (Math.PI * 2 * i) / burst.count;
+    const ring = i % 2 === 0 ? burst.radius : burst.radius * 0.58;
+    const spark = dot("spark", i % 2 === 0 ? burst.color : burst.glow, burst.delay + 360, i % 2 === 0 ? 7 : 4);
+    spark.style.setProperty("--ox", burst.x + "px");
+    spark.style.setProperty("--oy", burst.y + "px");
+    spark.style.setProperty("--dx", Math.round(Math.cos(turn) * ring) + "px");
+    spark.style.setProperty("--dy", Math.round(Math.sin(turn) * ring) + "px");
+  }
+}
+
+function launch() {
+  fireworks.replaceChildren();
+  const bursts = [
+    { x: 0, y: -150, color: "#e2ac2b", glow: "#f0d78c", radius: 110, count: 24 },
+    { x: -180, y: -100, color: "#e07a9a", glow: "#f4f1ea", radius: 90, count: 20 },
+    { x: 190, y: -108, color: "#7eb6ff", glow: "#f4f1ea", radius: 94, count: 20 },
+    { x: -70, y: -220, color: "#8fd18a", glow: "#f0d78c", radius: 74, count: 18 },
+    { x: 84, y: -210, color: "#f0d78c", glow: "#e2ac2b", radius: 70, count: 18 },
+    { x: -250, y: -180, color: "#7eb6ff", glow: "#f4f1ea", radius: 68, count: 16 },
+    { x: 260, y: -170, color: "#e2ac2b", glow: "#f0d78c", radius: 70, count: 16 },
+    { x: 0, y: -270, color: "#e07a9a", glow: "#f4f1ea", radius: 80, count: 18 },
+    { x: -130, y: -70, color: "#8fd18a", glow: "#f4f1ea", radius: 60, count: 16 },
+    { x: 140, y: -64, color: "#f0d78c", glow: "#e2ac2b", radius: 62, count: 16 }
+  ];
+  const gaps = [0, 220, 380, 560, 720, 980, 1140, 1320, 1560, 1740];
+  [0, 1900].forEach(function (wave, waveIndex) {
+    bursts.forEach(function (burst, index) {
+      const flip = waveIndex === 1;
+      boom({
+        x: burst.x + (flip ? (index % 2 ? 34 : -28) : 0),
+        y: burst.y - (flip ? 18 : 0),
+        color: flip ? burst.glow : burst.color,
+        glow: flip ? burst.color : burst.glow,
+        delay: gaps[index] + wave,
+        radius: flip ? Math.round(burst.radius * 0.9) : burst.radius,
+        count: burst.count
+      });
+    });
+  });
+}
+
+function playSeat() {
+  if (demo) return;
+  const audio = new Audio("/sounds/swipe.mp3");
+  audio.volume = 0.7;
+  const pending = audio.play();
+  if (pending && pending.catch) pending.catch(function () {});
+}
+
+function show(item) {
+  showing = true;
+  playSeat();
+  kickerEl.textContent = LEADERS[item.key] || item.category;
+  nameEl.textContent = item.name;
+  platformEl.textContent = "";
+  platformEl.dataset.platform = item.platform;
+  platformEl.setAttribute("aria-label", PLATFORMS[item.platform] || item.platform);
+  awardEl.textContent = "Awarded " + item.command + (item.command === "VIP for the day" ? "" : " perk");
+  card.dataset.key = item.key || "";
+  clearTimers();
+  fireworks.classList.remove("launch");
+  stage.classList.remove("leave");
+  stage.hidden = false;
+  void stage.offsetWidth;
+  stage.classList.add("show");
+  later(launch, DROP);
+  later(function () {
+    stage.classList.add("leave");
+    later(function () {
+      stage.classList.remove("show", "leave");
+      fireworks.classList.remove("launch");
+      if (!demo) stage.hidden = true;
+      showing = false;
+      pump();
+    }, FALL);
+  }, DROP + HOLD);
+}
+
+function queueDemos() {
+  DEMOS.forEach(function (item) {
+    queue.push({
+      name: item.name,
+      platform: item.platform,
+      category: item.category,
+      command: item.command,
+      list: item.list,
+      key: item.key
+    });
+  });
+}
+
+function pump() {
+  if (showing) return;
+  if (demo && !queue.length) queueDemos();
+  if (!queue.length) return;
+  show(queue.shift());
+}
+
+function enqueue(item) {
+  const name = String(item.name || "").trim();
+  const platform = String(item.platform || "");
+  const category = String(item.category || "").trim();
+  const command = String(item.command || "").trim();
+  if (!name || !category || !command || !PLATFORMS[platform]) return;
+  queue.push({
+    name: name,
+    platform: platform,
+    category: category,
+    command: command,
+    list: String(item.list || "").trim(),
+    key: String(item.key || "")
+  });
+  pump();
+}
+
+const DEMOS = [
+  { name: "Juniper", platform: "twitch", category: "Most bits awarded of the day", command: "VIP for the day", list: "", key: "bits" },
+  { name: "Juniper", platform: "youtube", category: "Biggest donation of the day", command: "Voice changer", list: "!perks", key: "donations" },
+  { name: "Moss", platform: "twitch", category: "Most gifted of the day", command: "Background effect", list: "!perks", key: "gifts" },
+  { name: "Nia", platform: "youtube", category: "Most comments of the day", command: "Soundboard", list: "!perks", key: "chat" }
+];
+
+function fitDemo() {
+  const scale = Math.min(window.innerWidth / 1080, window.innerHeight / 1920);
+  document.documentElement.style.setProperty("--demo-scale", String(scale));
+}
+
+if (demo) {
+  document.body.classList.add("demo");
+  fitDemo();
+  window.addEventListener("resize", fitDemo);
+  pump();
+} else if (location.protocol === "http:" || location.protocol === "https:") {
+  const source = new EventSource(location.origin + "/events");
+  source.onmessage = function (event) {
+    let message;
+    try {
+      message = JSON.parse(event.data);
+    } catch (error) {
+      return;
+    }
+    if (message && message.type === "leader") enqueue(message);
+  };
+}
+</script>
+</body>
+</html>

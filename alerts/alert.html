@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>QAULITY tv alert</title>
+<style>
+@font-face {
+  font-family: Anton;
+  src: url("/anton.ttf") format("truetype");
+  font-display: block;
+}
+/* Browser source: 540x120. The card fills that box so it can be moved per scene.
+   540px wide fits a 1080-wide vertical canvas. */
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+}
+body.demo {
+  background: #07080a;
+}
+.slot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 540px;
+  height: 120px;
+  transform: translate(-50%, -50%);
+}
+body.demo .slot {
+  transform: translate(-50%, -50%) scale(var(--demo-scale, 1));
+}
+.card {
+  --accent: #49b7ef;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  background: var(--accent);
+  color: #1a1408;
+  font-family: Anton, Impact, sans-serif;
+  opacity: 0;
+  transform: scale(0.96);
+  transform-origin: center center;
+}
+.card[data-kind="follow"] { --accent: #49b7ef; }
+.card[data-kind="sub"],
+.card[data-kind="member"] { --accent: #d7a4ff; }
+.card[data-kind="raid"] { --accent: #f0d78c; }
+.card[data-kind="gift"] { --accent: #7eb6ff; }
+.card[data-kind="cheer"] { --accent: #e2ac2b; }
+.card[data-kind="donation"],
+.card[data-kind="superchat"] { --accent: #e07a9a; }
+.card.show {
+  animation: card-in 420ms ease-out forwards;
+}
+.card.leave {
+  animation: card-out 380ms ease-in forwards;
+}
+@keyframes card-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes card-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: scale(0.96); }
+}
+.titlebar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  height: 36px;
+  padding: 0 12px;
+  background: #1a1408;
+}
+.kicker {
+  margin: 0;
+  min-width: 0;
+  color: var(--accent);
+  font-size: 18px;
+  letter-spacing: 0.12em;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mark {
+  display: none;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  background: var(--mark) center / contain no-repeat;
+}
+.card[data-platform="twitch"] .mark,
+.card[data-platform="youtube"] .mark { display: block; }
+.card[data-platform="twitch"] {
+  --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%239146FF' d='M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0 1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z'/%3E%3C/svg%3E");
+}
+.card[data-platform="youtube"] {
+  --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23FF0000' d='M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814z'/%3E%3Cpath fill='%23fff' d='M9.545 15.568V8.432L15.818 12z'/%3E%3C/svg%3E");
+}
+.body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-height: 0;
+  flex: 1;
+  padding: 0 14px 2px;
+}
+.who, .detail {
+  margin: 0;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.who {
+  font-size: 36px;
+  letter-spacing: 0.03em;
+  line-height: 1;
+}
+.detail {
+  display: none;
+  font-size: 18px;
+  letter-spacing: 0.14em;
+  line-height: 1;
+}
+.detail.on { display: block; }
+.face {
+  display: none;
+  width: 64px;
+  height: 64px;
+  flex: none;
+  object-fit: cover;
+  border-radius: 8px;
+  background: #1a1408;
+}
+.card.has-face .body {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+.card.has-face .face { display: block; }
+.card.has-face .copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+.fireworks {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  z-index: 4;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.shell,
+.spark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 14px 4px var(--c);
+  opacity: 0;
+}
+.shell {
+  animation: shell-rise 320ms linear forwards;
+  animation-delay: var(--delay);
+}
+.spark {
+  animation: spark-burst 900ms ease-out forwards;
+  animation-delay: var(--delay);
+}
+@keyframes shell-rise {
+  0% { opacity: 0; transform: translate(-50%, 16px) scale(0.4); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--x)), var(--y)) scale(1.4); }
+}
+@keyframes spark-burst {
+  0% { opacity: 0; transform: translate(calc(-50% + var(--ox)), var(--oy)) scale(0.35); }
+  14% { opacity: 1; }
+  62% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--ox) + var(--dx)), calc(var(--oy) + var(--dy))) scale(0.7); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shell,
+  .spark { animation-duration: 1ms; }
+}
+</style>
+</head>
+<body>
+<div class="slot">
+  <article class="card" id="card" data-platform="" data-kind="">
+    <header class="titlebar">
+      <i class="mark" id="mark"></i>
+      <p class="kicker" id="kicker"></p>
+    </header>
+    <div class="body">
+      <img class="face" id="face" alt="">
+      <div class="copy">
+        <p class="who" id="who"></p>
+        <p class="detail" id="detail"></p>
+      </div>
+    </div>
+  </article>
+  <div class="fireworks" id="fireworks" aria-hidden="true"></div>
+</div>
+<script>
+const params = new URLSearchParams(location.search);
+const demo = params.get("demo") === "1";
+const types = {
+  follow: { label: "NEW FOLLOWER", platform: "twitch", sound: "swipe" },
+  sub: { label: "NEW SUB", platform: "twitch", sound: "swipe" },
+  member: { label: "NEW MEMBER", platform: "youtube", sound: "swipe" },
+  raid: { label: "RAID", platform: "twitch", sound: "swipe" },
+  gift: { label: "GIFTED", platform: "twitch", sound: "swipe" },
+  cheer: { label: "BITS", platform: "twitch", sound: "cheer" },
+  superchat: { label: "SUPER CHAT", platform: "youtube", sound: "cheer" },
+  donation: { label: "DONATION", platform: "", sound: "cheer" }
+};
+const aliases = {
+  gifted: "gift",
+  bits: "cheer",
+  "super-chat": "superchat",
+  tip: "donation",
+  membership: "member",
+  subscriber: "follow"
+};
+const card = document.getElementById("card");
+const fireworks = document.getElementById("fireworks");
+const DEMOS = [
+  { type: "follow", name: "Moss" },
+  { type: "follow", platform: "youtube", name: "Ada" },
+  { type: "sub", name: "Juniper", tier: "2" },
+  { type: "member", name: "Nia" },
+  { type: "raid", name: "Pell", count: "42" },
+  { type: "gift", name: "Moss", count: "5" },
+  { type: "gift", platform: "youtube", name: "Rio", count: "3" },
+  { type: "cheer", name: "Juniper", amount: "500" },
+  { type: "superchat", name: "Ada", amount: "$20.00" },
+  { type: "donation", name: "Ben", amount: "$10.00" }
+];
+
+function fitDemo() {
+  const scale = Math.min(window.innerWidth / 580, window.innerHeight / 160);
+  document.documentElement.style.setProperty("--demo-scale", String(Math.max(scale, 0.4)));
+}
+
+function detailFor(kind, query) {
+  const count = query.get("count") || "";
+  const amount = query.get("amount") || "";
+  const tier = (query.get("tier") || "1").replace(/[^0-9]/g, "") || "1";
+  const platform = card.dataset.platform;
+  if (kind === "sub") return "TIER " + tier;
+  if (kind === "raid" && count) return count + " VIEWERS";
+  if (kind === "gift" && count) return count + (platform === "youtube" ? " MEMBERS" : " SUBS");
+  if (kind === "cheer" && amount) return amount + " BITS";
+  if ((kind === "donation" || kind === "superchat") && amount) return amount;
+  return "";
+}
+
+function labelFor(kind, platform) {
+  if (kind === "follow" && platform === "youtube") return "NEW SUBSCRIBER";
+  return types[kind].label;
+}
+
+function safeImage(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== "https:") return "";
+    return url.href;
+  } catch (error) {
+    return "";
+  }
+}
+
+function dot(className, color, delay, size) {
+  const el = document.createElement("i");
+  el.className = className;
+  el.style.setProperty("--c", color);
+  el.style.setProperty("--delay", delay + "ms");
+  el.style.width = size + "px";
+  el.style.height = size + "px";
+  fireworks.appendChild(el);
+  return el;
+}
+
+function boom(burst) {
+  const shell = dot("shell", burst.color, burst.delay, 10);
+  shell.style.setProperty("--x", burst.x + "px");
+  shell.style.setProperty("--y", burst.y + "px");
+  for (let i = 0; i < burst.count; i++) {
+    const turn = (Math.PI * 2 * i) / burst.count;
+    const ring = i % 2 === 0 ? burst.radius : burst.radius * 0.62;
+    const spark = dot("spark", i % 3 === 0 ? "#fff6d0" : (i % 2 === 0 ? burst.color : burst.glow), burst.delay + 140, i % 2 === 0 ? 12 : 8);
+    spark.style.setProperty("--ox", burst.x + "px");
+    spark.style.setProperty("--oy", burst.y + "px");
+    spark.style.setProperty("--dx", Math.round(Math.cos(turn) * ring) + "px");
+    spark.style.setProperty("--dy", Math.round(Math.sin(turn) * ring) + "px");
+  }
+}
+
+function launchRaid() {
+  fireworks.replaceChildren();
+  [
+    { x: 0, y: 0, color: "#e2ac2b", glow: "#fff6d0", radius: 70, count: 18, delay: 0 },
+    { x: -160, y: 6, color: "#fff6d0", glow: "#e2ac2b", radius: 58, count: 16, delay: 140 },
+    { x: 160, y: 6, color: "#e07a9a", glow: "#f0d78c", radius: 58, count: 16, delay: 260 },
+    { x: -70, y: 18, color: "#f0d78c", glow: "#fff6d0", radius: 46, count: 14, delay: 420 },
+    { x: 78, y: 18, color: "#e2ac2b", glow: "#fff6d0", radius: 46, count: 14, delay: 520 }
+  ].forEach(boom);
+}
+
+let faceToken = 0;
+
+function setFace(kind, query) {
+  const img = document.getElementById("face");
+  const token = ++faceToken;
+  const src = kind === "raid" ? safeImage(query.get("image")) : "";
+  img.hidden = true;
+  card.classList.remove("has-face");
+  if (!src) {
+    img.removeAttribute("src");
+    return;
+  }
+  img.onload = function () {
+    if (token !== faceToken) return;
+    img.hidden = false;
+    card.classList.add("has-face");
+  };
+  img.onerror = function () {
+    if (token !== faceToken) return;
+    img.hidden = true;
+    card.classList.remove("has-face");
+  };
+  img.src = src;
+}
+
+function play(kind) {
+  if (demo) return;
+  const audio = new Audio("sounds/" + (types[kind].sound === "cheer" ? "cheer.mp3" : "swipe.mp3"));
+  audio.volume = 0.7;
+  const pending = audio.play();
+  if (pending && pending.catch) pending.catch(function () {});
+}
+
+function show(query) {
+  const rawType = (query.get("type") || "").toLowerCase();
+  const kind = aliases[rawType] || rawType;
+  const spec = types[kind];
+  if (!spec) return;
+  const platform = (query.get("platform") || spec.platform).toLowerCase();
+  card.dataset.kind = kind;
+  card.dataset.platform = platform === "youtube" || platform === "twitch" ? platform : "";
+  document.getElementById("kicker").textContent = labelFor(kind, card.dataset.platform);
+  document.getElementById("who").textContent = query.get("name") || "ANONYMOUS";
+  document.getElementById("mark").setAttribute("aria-label", card.dataset.platform === "youtube" ? "YouTube" : "Twitch");
+  const detail = detailFor(kind, query);
+  const detailEl = document.getElementById("detail");
+  detailEl.textContent = detail;
+  detailEl.className = detail ? "detail on" : "detail";
+  setFace(kind, query);
+  if (kind === "raid") launchRaid();
+  else fireworks.replaceChildren();
+  card.classList.remove("show", "leave");
+  void card.offsetWidth;
+  card.classList.add("show");
+  play(kind);
+  window.setTimeout(function () {
+    card.classList.remove("show");
+    card.classList.add("leave");
+  }, 3600);
+}
+
+if (demo) {
+  document.body.classList.add("demo");
+  fitDemo();
+  window.addEventListener("resize", fitDemo);
+  let index = 0;
+  const run = function () {
+    const item = DEMOS[index % DEMOS.length];
+    index += 1;
+    const query = new URLSearchParams();
+    Object.keys(item).forEach(function (key) { query.set(key, item[key]); });
+    show(query);
+  };
+  run();
+  window.setInterval(run, 4600);
+} else {
+  show(params);
+}
+</script>
+</body>
+</html>

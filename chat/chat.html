@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>QAULITY tv chat</title>
+<link rel="stylesheet" href="chat.css">
+</head>
+<body>
+<div class="confetti" id="confetti" aria-hidden="true"></div>
+<button type="button" class="feed-alert" id="feed-alert" hidden>
+  <svg class="feed-icon feed-icon-warn" viewBox="0 0 24 24" aria-hidden="true">
+    <path fill="#e2ac2b" d="M12 2.6 1.4 21.4h21.2L12 2.6z"/>
+    <path fill="#1a1408" d="M11 9.2h2v6.2h-2zm0 7.4h2v2h-2z"/>
+  </svg>
+  <svg class="feed-icon feed-icon-error" viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="12" cy="12" r="9" fill="#e24b4b"/>
+    <path fill="#1a1408" d="M11 6.6h2v7.2h-2zm0 8.4h2v2h-2z"/>
+  </svg>
+  <span class="feed-alert-text"></span>
+</button>
+<div class="log" id="log">
+  <p class="status" id="status">Chat offline</p>
+</div>
+<script>
+const CHAT_EVENTS = "http://127.0.0.1:8765/events";
+
+const log = document.getElementById("log");
+const status = document.getElementById("status");
+const feedAlert = document.getElementById("feed-alert");
+const feedAlertText = feedAlert.querySelector(".feed-alert-text");
+const params = new URLSearchParams(location.search);
+const demo = params.get("demo") === "1";
+const HOLD_SCENES = ["just chatting", "be right back", "stream ending"];
+let maxLines = 50;
+let live = false;
+let pageMode = "";
+const fadeTimers = new WeakMap();
+
+function cssMs(name, fallback) {
+  const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const n = parseFloat(raw);
+  if (!raw || !Number.isFinite(n)) return fallback;
+  return /ms$/i.test(raw) ? n : n * 1000;
+}
+
+function clearFade(row) {
+  const timer = fadeTimers.get(row);
+  if (timer) clearTimeout(timer);
+  fadeTimers.delete(row);
+}
+
+function beginFade(row) {
+  if (pageMode !== "fade" || !row.isConnected) return;
+  row.classList.add("fading");
+  fadeTimers.set(row, setTimeout(() => {
+    if (pageMode === "fade" && row.isConnected) row.classList.add("aged");
+  }, cssMs("--message-fade", 800)));
+}
+
+function scheduleFade(row) {
+  clearFade(row);
+  if (pageMode !== "fade") return;
+  const born = Number(row.dataset.born) || Date.now();
+  const remain = born + cssMs("--message-life", 30000) - Date.now();
+  if (remain <= 0) {
+    beginFade(row);
+    return;
+  }
+  fadeTimers.set(row, setTimeout(() => beginFade(row), remain));
+}
+
+function holdsScene(name) {
+  const scene = String(name || "").toLowerCase().trim();
+  if (!scene) return false;
+  if (HOLD_SCENES.some((item) => scene.includes(item))) return true;
+  return scene === "brb" || scene.startsWith("brb ") || scene.endsWith(" brb");
+}
+
+function modeFromPath(href) {
+  const path = String(href || "").toLowerCase();
+  if (path.includes("just-chatting") || path.includes("brb")) return "hold";
+  return "";
+}
+
+function sceneName(detail) {
+  if (!detail) return "";
+  if (typeof detail === "string") {
+    try {
+      const parsed = JSON.parse(detail);
+      return parsed.name || detail;
+    } catch (err) {
+      return detail;
+    }
+  }
+  return detail.name || "";
+}
+
+function setPage(mode) {
+  pageMode = mode === "hold" ? "hold" : "fade";
+  document.documentElement.dataset.page = pageMode;
+  log.querySelectorAll(".row").forEach(scheduleFade);
+}
+
+function embeddedMode() {
+  try {
+    if (window.parent && window.parent !== window) return modeFromPath(window.parent.location.href);
+  } catch (err) {}
+  return "";
+}
+
+function watchScene() {
+  if (!window.obsstudio) return;
+  const apply = (name) => {
+    if (!name) return;
+    setPage(holdsScene(name) ? "hold" : "fade");
+  };
+  window.addEventListener("obsSceneChanged", (event) => {
+    apply(sceneName(event.detail));
+  });
+  if (typeof window.obsstudio.getCurrentScene === "function") {
+    try {
+      window.obsstudio.getCurrentScene((scene) => {
+        apply(scene && scene.name);
+      });
+    } catch (err) {}
+  }
+}
+
+const queryMode = params.get("page");
+setPage(embeddedMode() || (queryMode === "hold" || queryMode === "fade" ? queryMode : "fade"));
+watchScene();
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (ch) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[ch]));
+}
+
+function safeColor(value) {
+  return /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(value || "") ? value : "";
+}
+
+function cssValue(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+function cssOn(name) {
+  return cssValue(name).toLowerCase() === "on";
+}
+
+function normalizeColor(value) {
+  const safe = safeColor(String(value || "").trim());
+  if (!safe) return "";
+  let hex = safe.slice(1).toLowerCase();
+  if (hex.length === 3) hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];
+  return "#" + hex;
+}
+
+function cssColorList(name) {
+  const raw = cssValue(name);
+  if (!raw || raw.toLowerCase() === "none") return [];
+  const found = [];
+  raw.split(/[\s,]+/).forEach((item) => {
+    const color = normalizeColor(item);
+    if (color && found.indexOf(color) < 0) found.push(color);
+  });
+  return found;
+}
+
+function nameHash(name) {
+  let hash = 2166136261;
+  const text = String(name || "").toLowerCase();
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+function hslHex(hue, sat, light) {
+  const s = sat / 100;
+  const l = light / 100;
+  const a = s * Math.min(l, 1 - l);
+  const channel = (n) => {
+    const k = (n + hue / 30) % 12;
+    const value = l - a * Math.max(-1, Math.min(k - 3, Math.min(9 - k, 1)));
+    return Math.round(255 * value).toString(16).padStart(2, "0");
+  };
+  return "#" + channel(0) + channel(8) + channel(4);
+}
+
+function generatedNameColor(name, excluded) {
+  const hash = nameHash(name);
+  for (let i = 0; i < 24; i++) {
+    const mixed = (hash + i * 997) >>> 0;
+    const color = hslHex(mixed % 360, 62 + (mixed % 24), 48 + ((mixed >>> 8) % 18));
+    if (!excluded.has(color)) return color;
+  }
+  return excluded.has("#e2ac2b") ? "#5c9dff" : "#e2ac2b";
+}
+
+function chatName(name, platform) {
+  let text = String(name || platform || "").trim();
+  if (text.charAt(0) === "@") text = text.slice(1).trim();
+  return text.toUpperCase();
+}
+
+function chooseNameColor(message) {
+  const excluded = new Set(cssColorList("--name-color-exclude"));
+  const provider = normalizeColor(message.color);
+  if (!cssOn("--name-color-override") && provider && !excluded.has(provider)) return provider;
+  if (!cssOn("--name-color-random")) return "";
+  const set = cssColorList("--name-color-set").filter((color) => !excluded.has(color));
+  const name = chatName(message.name, message.platform);
+  if (set.length) return set[nameHash(name) % set.length];
+  return generatedNameColor(name, excluded);
+}
+
+function emoteImage(emote) {
+  const url = String((emote && emote.url) || "");
+  if (
+    /^https:\/\/(yt3\.ggpht\.com|yt3\.googleusercontent\.com|fonts\.gstatic\.com)\//.test(url) ||
+    /^https:\/\/www\.youtube\.com\/s\//.test(url)
+  ) {
+    return url;
+  }
+  if (/^\d+$/.test(String((emote && emote.id) || ""))) {
+    return "https://static-cdn.jtvnw.net/emoticons/v2/" + emote.id + "/default/dark/2.0";
+  }
+  return "";
+}
+
+function renderText(text, emotes) {
+  const list = (emotes || []).slice().sort((a, b) => a.start - b.start);
+  let html = "";
+  let cursor = 0;
+  list.forEach((emote) => {
+    const src = emoteImage(emote);
+    if (!src) return;
+    if (emote.start < cursor || emote.end < emote.start || emote.end >= text.length) return;
+    html += escapeHtml(text.slice(cursor, emote.start));
+    const alt = escapeHtml(text.slice(emote.start, emote.end + 1));
+    html += '<img class="emote" alt="' + alt + '" src="' + escapeHtml(src) + '">';
+    cursor = emote.end + 1;
+  });
+  html += escapeHtml(text.slice(cursor));
+  return html;
+}
+
+function setFeedAlert(level, text) {
+  const message = String(text || "").trim();
+  const show = (level === "warn" || level === "error") && message;
+  if (!show) {
+    feedAlert.hidden = true;
+    feedAlert.dataset.level = "";
+    feedAlert.title = "";
+    feedAlert.setAttribute("aria-label", "YouTube status");
+    feedAlertText.textContent = "";
+    return;
+  }
+  feedAlert.hidden = false;
+  feedAlert.dataset.level = level;
+  feedAlert.title = message;
+  feedAlert.setAttribute("aria-label", message);
+  feedAlertText.textContent = message;
+}
+
+function badgeHtml(badges) {
+  return (badges || []).map((badge) => {
+    const url = String((badge && badge.url) || "");
+    if (!/^https:\/\/static-cdn\.jtvnw\.net\/badges\//.test(url)) return "";
+    const title = escapeHtml(badge.title || "Badge");
+    return '<img class="badge" alt="' + title + '" title="' + title + '" src="' + escapeHtml(url) + '">';
+  }).join("");
+}
+
+function addMessage(message) {
+  if (!message || (message.platform !== "twitch" && message.platform !== "youtube")) return;
+  const row = document.createElement("div");
+  row.className = "row";
+  row.dataset.platform = message.platform;
+  row.dataset.born = String(Date.now());
+  const color = chooseNameColor(message);
+  const nameStyle = color ? ' style="color:' + color + '"' : "";
+  const mark = message.platform === "twitch" ? "Twitch" : "YouTube";
+  const help = message.kind === "vote-help";
+  const reward = message.kind === "reward" || message.kind === "moment";
+  const notice = message.kind === "notice";
+  if (reward) row.classList.add("reward");
+  if (notice) row.classList.add("notice");
+  const body = notice
+    ? '<span class="text notice-text">' + escapeHtml(message.text || "") + "</span>"
+    : reward
+    ? '<span class="text reward-text">' + escapeHtml(message.text || "") + "</span>"
+    : help
+    ? '<span class="text text-list">' + String(message.text || "").split("\n").map(escapeHtml).join("<br>") + "</span>"
+    : badgeHtml(message.badges) + '<span class="name"' + nameStyle + ">" + escapeHtml(chatName(message.name, message.platform)) +
+      '</span><span class="text">' + renderText(message.text || "", message.emotes) + "</span>";
+  row.innerHTML = '<span class="mark" role="img" aria-label="' + mark + '"></span><p class="line">' + body + "</p>";
+  log.appendChild(row);
+  while (log.querySelectorAll(".row").length > maxLines) {
+    const oldest = log.querySelector(".row");
+    if (oldest) {
+      clearFade(oldest);
+      oldest.remove();
+    }
+  }
+  scheduleFade(row);
+  log.scrollTop = log.scrollHeight;
+  if (message.money) burstConfetti();
+}
+
+function burstConfetti() {
+  const layer = document.getElementById("confetti");
+  if (!layer) return;
+  const height = layer.clientHeight || window.innerHeight;
+  const width = layer.clientWidth || window.innerWidth;
+  const colors = ["#e2ac2b", "#f6e27a", "#fff7d6", "#9146ff", "#ff4d6a", "#7eb6ff", "#8fd18a"];
+  for (let i = 0; i < 64; i++) {
+    const bit = document.createElement("span");
+    bit.className = "confetti-bit";
+    bit.style.width = (8 + Math.random() * 8) + "px";
+    bit.style.height = (14 + Math.random() * 12) + "px";
+    bit.style.left = (Math.random() * width) + "px";
+    bit.style.top = (-30 - Math.random() * 80) + "px";
+    bit.style.background = colors[i % colors.length];
+    bit.style.setProperty("--dx", ((Math.random() - 0.5) * 90) + "px");
+    bit.style.setProperty("--dy", (height + 80) + "px");
+    bit.style.setProperty("--spin", ((Math.random() * 720) - 360) + "deg");
+    bit.style.animationDuration = (2.6 + Math.random() * 1.1) + "s";
+    bit.style.animationDelay = (Math.random() * 0.35) + "s";
+    layer.appendChild(bit);
+    setTimeout(() => bit.remove(), 4200);
+  }
+}
+
+const samples = [
+  { platform: "twitch", name: "Moss", color: "#bf94ff", text: "the gold frame looks right", emotes: [] },
+  { platform: "youtube", name: "Ada", color: "", text: "watching from youtube", emotes: [] },
+  { platform: "twitch", name: "Juniper", color: "#e2ac2b", text: "hello Kappa there", emotes: [{ id: "25", start: 6, end: 10 }] },
+  { platform: "youtube", name: "Rio", color: "", text: "chat from both places landing in one column is the whole point", emotes: [] },
+  { platform: "twitch", name: "Pell", color: "#5c9dff", text: "be right back still shows this, yeah?", emotes: [] },
+  { platform: "youtube", name: "Nia", color: "", text: "yep, same list", emotes: [] },
+  { platform: "twitch", kind: "reward", name: "", text: "Ada earned VIP for the day", emotes: [] },
+  { platform: "twitch", kind: "notice", name: "", text: "Moss just followed!", emotes: [] },
+  { platform: "twitch", kind: "notice", money: true, name: "", text: "Pell just subscribed. Thank you so much!", emotes: [] },
+  { platform: "twitch", kind: "notice", money: true, name: "", text: "Juniper gifted 5 subs! Be sure to thank them!", emotes: [] },
+  { platform: "twitch", kind: "notice", name: "", text: "Ada raided us with 42 viewers! Show them some love!", emotes: [] },
+  { platform: "youtube", kind: "notice", money: true, name: "", text: "Rio just subscribed. Thank you so much!", emotes: [] },
+  { platform: "youtube", kind: "notice", money: true, name: "", text: "Nia just subscribed. Thank you so much!", emotes: [] },
+  { platform: "youtube", kind: "notice", money: true, name: "", text: "Kit gifted 3 memberships! Be sure to thank them!", emotes: [] }
+];
+
+if (demo) {
+  document.documentElement.style.background = "#1a1408";
+  document.body.style.background = "#1a1408";
+  status.remove();
+  samples.forEach((sample, index) => {
+    setTimeout(() => addMessage(sample), index * 420);
+  });
+  const preview = params.get("alert");
+  if (preview === "warn" || preview === "error") {
+    setFeedAlert(
+      preview,
+      preview === "error"
+        ? "YouTube chat is down. The website feed failed (chat page had no data). No API key is set."
+        : "YouTube chat switched to the API. This spends quota. The website feed failed (chat page had no data)."
+    );
+  }
+} else {
+  const source = new EventSource(CHAT_EVENTS);
+  source.onmessage = (event) => {
+    let message;
+    try {
+      message = JSON.parse(event.data);
+    } catch (err) {
+      return;
+    }
+    if (message.type === "hello") {
+      live = true;
+      if (message.maxLines) maxLines = message.maxLines;
+      status.remove();
+      setFeedAlert(message.level, message.text);
+      return;
+    }
+    if (message.type === "status") {
+      setFeedAlert(message.level, message.text);
+      return;
+    }
+    if (message.type === "message") addMessage(message);
+  };
+  source.onerror = () => {
+    if (!live && status.isConnected) status.hidden = false;
+  };
+}
+</script>
+</body>
+</html>
