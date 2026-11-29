@@ -112,12 +112,76 @@ const DEMO = {
   ]
 };
 
-const REWARDS = {
+const DEFAULT_REWARDS = {
   bits: "VIP for the day",
   donations: "Voice changer",
   gifts: "Background effect",
   chat: "Soundboard"
 };
+
+function perkConfig() {
+  const raw = (window.QAULITY_CONFIG && window.QAULITY_CONFIG.perks) || {};
+  const titles = raw.titles || {};
+  const enabled = raw.enabled !== false;
+  return {
+    enabled: enabled,
+    bits: enabled ? String(titles.bits != null ? titles.bits : DEFAULT_REWARDS.bits) : "",
+    donations: enabled ? String(titles.donations != null ? titles.donations : DEFAULT_REWARDS.donations) : "",
+    gifts: enabled ? String(titles.gifts != null ? titles.gifts : DEFAULT_REWARDS.gifts) : "",
+    chat: enabled ? String(titles.chat != null ? titles.chat : DEFAULT_REWARDS.chat) : ""
+  };
+}
+
+const DEFAULT_CREDIT_CARDS = {
+  totals: "Stream Summary",
+  bits: "Most Bits Today",
+  donations: "Biggest donation of the day",
+  gifts: "Most Gifted Today",
+  chat: "Most Comments Today",
+  sound: "Most played sound FX",
+  voice: "Most played voice change",
+  moments: "Moments",
+  joined: "Shoutouts and Thank yous",
+  emoji: "Top emojis of the day"
+};
+
+function creditsConfig() {
+  const raw = (window.QAULITY_CONFIG && window.QAULITY_CONFIG.credits) || {};
+  const cardsRaw = raw.cards || {};
+  const cards = {};
+  Object.keys(DEFAULT_CREDIT_CARDS).forEach(function (key) {
+    const entry = cardsRaw[key];
+    if (entry && typeof entry === "object") {
+      cards[key] = {
+        enabled: entry.enabled !== false,
+        title: String(entry.title != null ? entry.title : DEFAULT_CREDIT_CARDS[key]).trim() || DEFAULT_CREDIT_CARDS[key]
+      };
+    } else if (typeof entry === "boolean") {
+      cards[key] = { enabled: entry, title: DEFAULT_CREDIT_CARDS[key] };
+    } else if (entry != null && String(entry).trim()) {
+      cards[key] = { enabled: true, title: String(entry).trim() };
+    } else {
+      cards[key] = { enabled: true, title: DEFAULT_CREDIT_CARDS[key] };
+    }
+  });
+  return {
+    cards: cards,
+    thanks: String(raw.thanks != null ? raw.thanks : "THANK YOU FOR WATCHING!").trim() || "THANK YOU FOR WATCHING!",
+    soon: String(raw.soon != null ? raw.soon : "SEE YOU SOON (I hope!)").trim() || "SEE YOU SOON (I hope!)",
+    empty: String(raw.empty != null ? raw.empty : "Nobody was here for the stream. That's okay. There is always the next one.").trim()
+      || "Nobody was here for the stream. That's okay. There is always the next one."
+  };
+}
+
+function cardOn(credits, key) {
+  const card = credits.cards[key];
+  return !!(card && card.enabled);
+}
+
+function cardTitle(credits, key) {
+  const card = credits.cards[key];
+  return (card && card.title) || DEFAULT_CREDIT_CARDS[key];
+}
 
 const params = new URLSearchParams(location.search);
 const demo = params.get("demo") === "1";
@@ -316,10 +380,11 @@ function section(kind, spec) {
   return block;
 }
 
-function signoff() {
+function signoff(credits) {
+  const copy = credits || creditsConfig();
   const block = el("div", "signoff");
-  block.appendChild(el("p", "signoff-thanks", "THANK YOU FOR WATCHING!"));
-  block.appendChild(el("p", "signoff-soon", "SEE YOU SOON (I hope!)"));
+  block.appendChild(el("p", "signoff-thanks", copy.thanks));
+  block.appendChild(el("p", "signoff-soon", copy.soon));
   return block;
 }
 
@@ -439,7 +504,8 @@ function playLabel(total) {
   return count(n) + (n === 1 ? " play" : " plays");
 }
 
-function commandCard(pass, data, category, kind, kicker) {
+function commandCard(pass, data, category, kind, kicker, enabled) {
+  if (enabled === false) return;
   const board = commandBoard(data, category);
   if (!board.length) return;
   const leader = board[0];
@@ -506,25 +572,27 @@ function render(data) {
   clearHold();
   const pass = el("div", "pass");
   const hold = document.getElementById("totals-hold");
+  const credits = creditsConfig();
   const summary = summaryStats(data);
   const stats = summary.stats;
   hold.textContent = "";
-  if (stats.length || summary.length) {
+  if (cardOn(credits, "totals") && (stats.length || summary.length)) {
     hold.appendChild(section("totals", {
-      kicker: "Stream Summary",
+      kicker: cardTitle(credits, "totals"),
       length: summary.length,
       stats: stats
     }));
   }
   const emojis = rankedEmojis(data);
 
-  if (data.bits && data.bits.length) {
+  const rewards = perkConfig();
+  if (cardOn(credits, "bits") && data.bits && data.bits.length) {
     const leader = data.bits[0];
     const rows = scoreRows(data.bits.slice(1), function (row) { return count(row.total) + " bits"; });
     const pool = data.bits.reduce(function (sum, row) { return sum + Number(row.total || 0); }, 0);
     pass.appendChild(section("bits", {
-      kicker: "Most Bits Today",
-      reward: REWARDS.bits,
+      kicker: cardTitle(credits, "bits"),
+      reward: rewards.bits,
       name: leader.name,
       total: count(leader.total) + " bits",
       rows: rows,
@@ -532,15 +600,15 @@ function render(data) {
     }));
   }
   const donations = donationRows(data);
-  if (donations.length) {
+  if (cardOn(credits, "donations") && donations.length) {
     const top = donations[0];
     const rest = donations.slice(1);
     const rows = rest.map(function (row) {
       return {name: row.name, platform: row.platform, detail: row.display || count(row.total)};
     });
     pass.appendChild(section("donations", {
-      kicker: "Biggest donation of the day",
-      reward: REWARDS.donations,
+      kicker: cardTitle(credits, "donations"),
+      reward: rewards.donations,
       name: top.name,
       total: top.display || count(top.total),
       rows: rows,
@@ -548,7 +616,7 @@ function render(data) {
     }));
   }
   const gifted = giftedRows(data);
-  if (gifted.length) {
+  if (cardOn(credits, "gifts") && gifted.length) {
     const leader = gifted[0];
     const rest = gifted.slice(1);
     const pool = gifted.reduce(function (sum, row) { return sum + Number(row.total || 0); }, 0);
@@ -556,15 +624,15 @@ function render(data) {
       return {name: row.name, platform: row.platform, detail: giftLabel(row)};
     });
     pass.appendChild(section("gifts", {
-      kicker: "Most Gifted Today",
-      reward: REWARDS.gifts,
+      kicker: cardTitle(credits, "gifts"),
+      reward: rewards.gifts,
       name: leader.name,
       total: giftLabel(leader),
       rows: rows,
       pool: rows.length ? count(pool) + " gifted" : ""
     }));
   }
-  if (data.commenters && data.commenters.length) {
+  if (cardOn(credits, "chat") && data.commenters && data.commenters.length) {
     const leader = data.commenters[0];
     const won = Number(leader.total || 0);
     const rows = data.commenters.slice(1, 11).map(function (row) {
@@ -576,19 +644,19 @@ function render(data) {
       };
     });
     pass.appendChild(section("chat", {
-      kicker: "Most Comments Today",
-      reward: REWARDS.chat,
+      kicker: cardTitle(credits, "chat"),
+      reward: rewards.chat,
       name: leader.name,
       total: count(won) + (won === 1 ? " comment" : " comments"),
       rows: rows
     }));
   }
-  commandCard(pass, data, "sound", "sound", "Most played sound FX");
-  commandCard(pass, data, "voice", "voice", "Most played voice change");
-  if (data.moments && data.moments.length) {
+  commandCard(pass, data, "sound", "sound", cardTitle(credits, "sound"), cardOn(credits, "sound"));
+  commandCard(pass, data, "voice", "voice", cardTitle(credits, "voice"), cardOn(credits, "voice"));
+  if (cardOn(credits, "moments") && data.moments && data.moments.length) {
     const board = rankMoments(data.moments);
     pass.appendChild(section("moment", {
-      kicker: "Moments",
+      kicker: cardTitle(credits, "moments"),
       moments: board
     }));
   }
@@ -607,26 +675,26 @@ function render(data) {
   if (follows.length) recap.push({label: "Followers and subscribers", names: follows});
   if (paid.length) recap.push({label: "Subs and memberships", names: paid});
   if (raiders.length) recap.push({label: "Raiders", names: raiders, wide: true});
-  if (recap.length) {
+  if (cardOn(credits, "joined") && recap.length) {
     pass.appendChild(section("joined", {
-      kicker: "Shoutouts and Thank yous",
+      kicker: cardTitle(credits, "joined"),
       recap: recap
     }));
   }
-  if (emojis.length) {
+  if (cardOn(credits, "emoji") && emojis.length) {
     const tiles = emojis.slice(0, 10).map(function (row) {
       return {emoji: row.emoji, detail: "x" + count(row.total)};
     });
     pass.appendChild(section("emoji", {
-      kicker: "Top emojis of the day",
+      kicker: cardTitle(credits, "emoji"),
       tiles: tiles
     }));
   }
 
-  if (!pass.querySelector(".section") && !stats.length) {
-    pass.appendChild(el("p", "empty", "Nobody was here for the stream. That's okay. There is always the next one."));
+  if (!pass.querySelector(".section") && !(cardOn(credits, "totals") && stats.length)) {
+    pass.appendChild(el("p", "empty", credits.empty));
   }
-  pass.appendChild(signoff());
+  pass.appendChild(signoff(credits));
   reel.appendChild(pass);
   hold.dataset.parked = "1";
   hold.style.transition = "none";

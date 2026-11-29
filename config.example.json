@@ -6,6 +6,11 @@
   "twitchChannel": "",
   "youtubeChannelId": "",
   "youtubeApiKey": "",
+  "streamerBot": {
+    "confirmed": false,
+    "alertScene": "Just Chatting",
+    "alertSource": "Alerts"
+  },
   "ports": {
     "chat": 8765,
     "alerts": 8766,
@@ -13,6 +18,8 @@
   },
   "musicSources": ["LoFi", "High Intensity"],
   "maxLines": 50,
+  "messageLife": 30,
+  "messageFade": 0.8,
   "hideCommands": true,
   "hideNames": [
     "StreamElements",
@@ -62,5 +69,83 @@
     "moteCount": 22,
     "glow": true,
     "nowPlaying": "letters"
+  },
+  "perks": {
+    "enabled": true,
+    "titles": {
+      "bits": "VIP for the day",
+      "donations": "Voice changer",
+      "gifts": "Background effect",
+      "chat": "Soundboard"
+    },
+    "lines": {
+      "bits": "VIP for the day.",
+      "donations": "Voice changer: !chipmunk !trailer !radio !barbarian !villager !chords !captain !meow !cave.",
+      "gifts": "Background effect: !running !zombie !loading !fire !explosion !troll !rain !cheers !lightning !snow !down.",
+      "chat": "Soundboard: !rimshot !60 !uhoh !whoop !laugh !bear !sad !nice !ready !applause !wow !thankyou."
+    }
+  },
+  "credits": {
+    "cards": {
+      "totals": { "enabled": true, "title": "Stream Summary" },
+      "bits": { "enabled": true, "title": "Most Bits Today" },
+      "donations": { "enabled": true, "title": "Biggest donation of the day" },
+      "gifts": { "enabled": true, "title": "Most Gifted Today" },
+      "chat": { "enabled": true, "title": "Most Comments Today" },
+      "sound": { "enabled": true, "title": "Most played sound FX" },
+      "voice": { "enabled": true, "title": "Most played voice change" },
+      "moments": { "enabled": true, "title": "Moments" },
+      "joined": { "enabled": true, "title": "Shoutouts and Thank yous" },
+      "emoji": { "enabled": true, "title": "Top emojis of the day" }
+    },
+    "thanks": "THANK YOU FOR WATCHING!",
+    "soon": "SEE YOU SOON (I hope!)",
+    "empty": "Nobody was here for the stream. That's okay. There is always the next one."
+  },
+  "alerts": {
+    "x": 1010,
+    "y": 180,
+    "width": 540,
+    "height": 120,
+    "holdMs": 3600,
+    "enter": "pop",
+    "exit": "fade",
+    "enterMs": 420,
+    "exitMs": 380,
+    "fireworks": true,
+    "fireworksOn": ["raid", "resub", "gift"],
+    "titles": {
+      "follow": "NEW FOLLOWER",
+      "followYoutube": "NEW SUBSCRIBER",
+      "sub": "NEW SUB",
+      "resub": "RESUB",
+      "member": "NEW MEMBER",
+      "raid": "RAID",
+      "gift": "GIFTED",
+      "cheer": "BITS",
+      "superchat": "SUPER CHAT",
+      "donation": "DONATION"
+    }
+  },
+  "rewardAlerts": {
+    "x": 940,
+    "y": 420,
+    "width": 680,
+    "height": 220,
+    "holdMs": 4000,
+    "enter": "drop",
+    "exit": "fall",
+    "enterMs": 1100,
+    "exitMs": 900,
+    "fireworks": true,
+    "fireworksOn": ["bits", "donations", "gifts", "chat"],
+    "awardPrefix": "Awarded ",
+    "awardPerkSuffix": " perk",
+    "titles": {
+      "bits": "Most Bits Today",
+      "donations": "Biggest donation of the day",
+      "gifts": "Most Gifted Today",
+      "chat": "Most Comments Today"
+    }
   }
 }

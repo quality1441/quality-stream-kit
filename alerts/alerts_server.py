@@ -63,7 +63,8 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         self._forward_credit()
-        if self.path.split("?", 1)[0] == "/anton.ttf":
+        path = self.path.split("?", 1)[0]
+        if path == "/anton.ttf":
             try:
                 with open(FONT, "rb") as handle:
                     body = handle.read()
@@ -72,6 +73,21 @@ class Handler(SimpleHTTPRequestHandler):
                 return
             self.send_response(200)
             self.send_header("Content-Type", "font/ttf")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        if path == "/config.js":
+            brand = os.path.join(PARENT, "config.js")
+            try:
+                with open(brand, "rb") as handle:
+                    body = handle.read()
+            except OSError:
+                self.send_error(404)
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "text/javascript; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)

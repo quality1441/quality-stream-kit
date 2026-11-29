@@ -1,5 +1,6 @@
 config.json
 deploy.local.json
+chat/chat-config.json
 chat/stats/
 __pycache__/
 *.pyc

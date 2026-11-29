@@ -1,6 +1,6 @@
-# QAULITY OBS
+# Quality Stream Kit
 
-Layouts, chat, alerts, now playing, and ending credits for OBS. One script starts the local pages. One config file is the setup. Theme colors and motion are in that file. Spacing and type stay in CSS.
+A local stream kit for OBS with starter scenes, combined Twitch and YouTube chat, Streamer.bot alerts, daily leader rewards, ending credits, and a now-playing bar. One script starts the local pages. One config file (or the config UI) is the setup. Theme colors and motion live in that file. Spacing and type stay in CSS.
 
 [Discord](https://qaulity.s.gy/github) · [Patreon](https://www.patreon.com/cw/Qaulity)
 
@@ -8,15 +8,17 @@ The pages listen on `127.0.0.1` only. They are not a public site.
 
 ## Setup
 
-1. Copy `config.example.json` to `config.json`.
+1. Copy `config.example.json` to `config.json`, or double-click `config.cmd` to create it and open the config GUI (no OBS required). The GUI edits every `config.json` key, previews the layout scenes, and refreshes `config.js`. Manual key list: [CONFIG.md](CONFIG.md).
 2. Set `channelName`, `channelMark`, and `tagline`. Those are the name on Be Right Back, Starting Soon, and Stream Ending.
 3. `twitchChannel` is the login in the channel URL, with no `#`.
 4. `youtubeChannelId` starts with `UC`. Leave it blank to turn YouTube chat off. `youtubeApiKey` is optional. Chat is read from the YouTube website first. The key is only the backup if that feed breaks, and it is the only thing that spends YouTube Data API quota. This pack does not call that API for viewers, credits, or moment links.
 5. `musicSources` must match the VLC source names in OBS. The defaults are `LoFi` and `High Intensity`.
-6. Copy `deploy.local.example.json` to `deploy.local.json` and set `destination` to the folder OBS should use.
+6. Copy `deploy.local.example.json` to `deploy.local.json` and set `destination` to the folder OBS should use. Optional `obsWebsocket` holds the OBS WebSocket host, port, and password for the config GUI (not committed).
 7. Run `deploy.cmd`. That copies the pack, leaves an existing `config.json` alone, and refreshes `config.js` from it.
-8. In OBS, **Tools**, **Scripts**. If the Python path is empty, set it to `python.exe` (`py -0p` in PowerShell prints the path). Click **+** and pick `qaulity_obs.py` in the destination folder.
-9. In the script's properties, click **Create starter scenes** if you want new scenes. It adds `Just Chatting`, `Be Right Back`, `Starting Soon`, and `Stream Ending` only when that name is missing. It does not change a scene you already have.
+8. In OBS, enable **Tools → WebSocket Server**. Open the config GUI (`config.cmd`), go to **OBS**, paste the WebSocket password, then with OBS open click **Create / update scenes**. That adds `Just Chatting`, `Be Right Back`, `Starting Soon`, and `Stream Ending` only when those names are missing.
+9. Close OBS. In the config GUI click **Create / update script**. That registers `qaulity_obs.py` in the current scene collection (and removes old separate `chat_obs` / `alerts_obs` / `music_obs` entries). Open OBS again. If the Python path under **Tools → Scripts** is empty, set it to `python.exe` (`py -0p` in PowerShell prints the path).
+
+You can still add the script and click **Create starter scenes** from the script properties by hand if you prefer.
 
 Do not also run `chat_server.py` or `alerts_server.py` while the OBS script is loaded. They use the same ports.
 
@@ -24,7 +26,7 @@ After you edit `config.json`, run `deploy.cmd` again, or select the script and c
 
 ## Two places to edit
 
-`config.json` is who you are, how the tools connect, and the theme: channel name, Twitch login, YouTube channel, the optional API key, ports, music source names, chat hide lists, and `theme`.
+`config.json` is who you are, how the tools connect, the theme, credits copy, and alerts: channel name, Twitch login, YouTube channel, the optional API key, ports, music source names, chat hide lists, `theme`, `perks`, `credits`, and `alerts`. Use `config.cmd` or edit the file by hand. Full key reference: [CONFIG.md](CONFIG.md). Set `perks.enabled` to `false` to hide prize labels, edit `credits.cards` to show or rename each banner, change `credits.thanks` / `credits.soon` for the end message, and use `alerts` / `rewardAlerts` for card position, titles, hold time, and fireworks.
 
 `theme` is the shared palette and the motion on Be Right Back, Starting Soon, Stream Ending, Just Chatting, and the Now Playing line. The defaults are the rose, gold, and blue look. After you edit it, run `deploy.cmd` again, or click **Restart services**, then refresh those browser sources.
 
@@ -53,7 +55,7 @@ Preview the Now Playing line at `http://127.0.0.1:8767/now-playing.html?demo=1` 
 
 Finer layout still stays in CSS:
 
-- `chat/chat.css` for the chat list (`--chat-size`, `--name-color`, `--message-color`, `--message-life`, `--message-fade`, and the rest at the top of that file)
+- `chat/chat.css` for the chat list (`--chat-size`, `--name-color`, `--message-color`, and the rest at the top of that file). On-screen time is `messageLife` / `messageFade` in `config.json`
 - `chat/endscreen.css` for the winner bars (`--banner-bits`, `--banner-superchat`, `--banner-gifts`, `--banner-memberships`, `--banner-chat`, `--banner-moment`, and `--banner-ink` for the type on those bars)
 - `layouts/frame.css` for spacing and type on the scene frames
 - `alerts/alert.html` for the alert card
@@ -76,7 +78,7 @@ Ports follow `config.json` when you change them. The table is the defaults.
 
 On a canvas smaller than 2560×1440, the starter button scales positions to the current canvas. The layout pages themselves are still drawn at 2560×1440.
 
-Chat is one browser source shared by the scenes, so the list survives a scene change. Leave **Shutdown source when not visible** and **Refresh browser when scene becomes active** unchecked on chat. Set **Page permissions** to **Read access to user information (current Scene Collection, Transitions)**. `Just Chatting`, `Be Right Back`, `Stream Ending`, and `BRB` keep lines up. Other scenes fade them after `--message-life`.
+Chat is one browser source shared by the scenes, so the list survives a scene change. Leave **Shutdown source when not visible** and **Refresh browser when scene becomes active** unchecked on chat. Set **Page permissions** to **Read access to user information (current Scene Collection, Transitions)**. `Just Chatting`, `Be Right Back`, `Stream Ending`, and `BRB` keep lines up. Other scenes fade them after `messageLife` seconds (`messageFade` is the fade length).
 
 If a browser source is gray instead of transparent, set Custom CSS on that source:
 
@@ -186,7 +188,7 @@ On wait, send `That reward is still on cooldown.` On no, send `%reward.message%`
 
 ## Alerts
 
-Alerts are a separate browser source, **540×120**. The card fills that box, so move the source to put the alert where that scene needs it. The same box fits a 1080-wide vertical canvas. Streamer.bot changes the address when an event comes in. Connect OBS under **Servers/Clients**. For each event, add **OBS Studio**, **Set Browser Source URL**. Scene: `[NS] Alerts`. Source name: `Alerts-BrowserSource`.
+Alerts are a separate browser source, **540×120**. The card fills that box, so move the source to put the alert where that scene needs it. The same box fits a 1080-wide vertical canvas. Streamer.bot changes the address when an event comes in. Connect OBS under **Servers/Clients**. In the config GUI **Streamer.bot** section, set the scene and source names, then **Download .sb** (or copy the import string) and Import in Streamer.bot. Actions land in group `Quality Stream Kit`. Defaults match starter scenes (`Just Chatting` / `Alerts`); older packs used `[NS] Alerts` / `Alerts-BrowserSource`.
 
 The reward alert fills its browser source. The card drops from the top, bounces, and falls off the bottom. The card is 680px wide and stays centered, so on a 1080-wide vertical canvas it sits down the middle. The source is `RewardAlerts-BrowserSource`, full canvas, at `http://127.0.0.1:8765/rewardalert.html`. Match that source to the canvas. It listens for reward events on its own. Streamer.bot does not change this address.
 
@@ -198,17 +200,19 @@ The reward alert fills its browser source. The card drops from the top, bounces,
 | YouTube, New Subscriber | `http://127.0.0.1:8766/alert.html?type=follow&platform=youtube&name=$urlEncode(%user%)$&id=$random(1,999999)$` |
 | YouTube, New Member | `http://127.0.0.1:8766/alert.html?type=member&platform=youtube&name=$urlEncode(%user%)$&id=$random(1,999999)$` |
 | Twitch, Sub | `http://127.0.0.1:8766/alert.html?type=sub&name=$urlEncode(%user%)$&tier=%tier%&id=$random(1,999999)$` |
+| Twitch, Resub | `http://127.0.0.1:8766/alert.html?type=resub&name=$urlEncode(%user%)$&tier=%tier%&months=%cumulative%&id=$random(1,999999)$` |
 | Twitch, Raid | `http://127.0.0.1:8766/alert.html?type=raid&name=$urlEncode(%user%)$&count=%viewers%&image=$urlEncode(%targetUserProfileImageUrl%)$&id=$random(1,999999)$` |
 | Twitch, Gift Bomb | `http://127.0.0.1:8766/alert.html?type=gift&name=$urlEncode(%user%)$&count=%gifts%&id=$random(1,999999)$` |
+| Twitch, Gift Sub | `http://127.0.0.1:8766/alert.html?type=gift&name=$urlEncode(%user%)$&count=1&recipient=$urlEncode(%recipientUser%)$&id=$random(1,999999)$` |
 | Twitch, Cheer | `http://127.0.0.1:8766/alert.html?type=cheer&name=$urlEncode(%user%)$&amount=%bits%&id=$random(1,999999)$` |
 | YouTube, Super Chat | `http://127.0.0.1:8766/alert.html?type=superchat&name=$urlEncode(%user%)$&amount=$urlEncode(%amount%)$&id=$random(1,999999)$` |
 | YouTube, Membership Gift | `http://127.0.0.1:8766/alert.html?type=gift&platform=youtube&name=$urlEncode(%user%)$&count=%count%&id=$random(1,999999)$` |
 | Ko-fi, Donation | `http://127.0.0.1:8766/alert.html?type=donation&name=$urlEncode(%from%)$&amount=$urlEncode(%amount% %currency%)$&id=$random(1,999999)$` |
 | Streamlabs, Donation | `http://127.0.0.1:8766/alert.html?type=donation&name=$urlEncode(%donationFrom%)$&amount=$urlEncode(%donationFormattedAmount%)$&id=$random(1,999999)$` |
 
-Use Gift Bomb, not Gift Sub. Gift Sub also fires once per person inside a bomb.
+Gift Bomb covers a bulk gift. Gift Sub covers one gifted sub, and it stays quiet when `%fromGiftBomb%` is true so a bomb does not also play one card per person.
 
-A raid looks up the raider before it changes the browser address. Add **Twitch**, **User**, **Get User Info for Target**, and set the login to `%userName%`. That supplies the profile picture. The raid card also plays a short burst of fireworks.
+A raid looks up the raider before it changes the browser address. Add **Twitch**, **User**, **Get User Info for Target**, and set the login to `%userName%`. That supplies the profile picture. Raids, resubs, and gifts play a short burst of fireworks over the card.
 
 A cheer and a super chat look for `alerts/sounds/cheer.mp3`. That file is not included. Drop a short cheer there when you have one. Follows, subs, raids, and gifts play `alerts/sounds/swipe.mp3`.
 

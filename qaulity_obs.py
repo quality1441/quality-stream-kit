@@ -23,7 +23,7 @@ import scenes
 
 def script_description():
     return (
-        "QAULITY layouts, chat, alerts, now playing, and ending credits. "
+        "Quality Stream Kit: layouts, chat, alerts, now playing, and ending credits. "
         "Chat is http://127.0.0.1:8765/chat.html. "
         "Alerts are http://127.0.0.1:8766/alert.html. "
         "Credits are http://127.0.0.1:8765/endscreen.html. "

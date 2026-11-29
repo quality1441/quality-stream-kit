@@ -21,7 +21,20 @@
 <div class="log" id="log">
   <p class="status" id="status">Chat offline</p>
 </div>
+<script src="/config.js"></script>
 <script>
+(function applyChatTiming() {
+  const cfg = window.QAULITY_CONFIG || {};
+  const life = Number(cfg.messageLife);
+  const fade = Number(cfg.messageFade);
+  if (Number.isFinite(life) && life > 0) {
+    document.documentElement.style.setProperty("--message-life", life + "s");
+  }
+  if (Number.isFinite(fade) && fade > 0) {
+    document.documentElement.style.setProperty("--message-fade", fade + "s");
+  }
+})();
+
 const CHAT_EVENTS = "http://127.0.0.1:8765/events";
 
 const log = document.getElementById("log");
@@ -30,6 +43,7 @@ const feedAlert = document.getElementById("feed-alert");
 const feedAlertText = feedAlert.querySelector(".feed-alert-text");
 const params = new URLSearchParams(location.search);
 const demo = params.get("demo") === "1";
+const overlay = params.get("overlay") === "1";
 const HOLD_SCENES = ["just chatting", "be right back", "stream ending"];
 let maxLines = 50;
 let live = false;
@@ -355,12 +369,30 @@ const samples = [
   { platform: "youtube", kind: "notice", money: true, name: "", text: "Kit gifted 3 memberships! Be sure to thank them!", emotes: [] }
 ];
 
+const overlaySamples = [
+  { platform: "twitch", name: "Moss", color: "#bf94ff", text: "looking good", emotes: [] },
+  { platform: "youtube", name: "Ada", color: "", text: "hello from youtube", emotes: [] },
+  { platform: "twitch", name: "Juniper", color: "#e2ac2b", text: "hi Kappa", emotes: [{ id: "25", start: 3, end: 7 }] },
+  { platform: "youtube", name: "Nia", color: "", text: "same list on both", emotes: [] },
+  { platform: "twitch", kind: "notice", name: "", text: "Moss just followed!", emotes: [] },
+  { platform: "twitch", kind: "reward", name: "", text: "Ada earned VIP for the day", emotes: [] }
+];
+
 if (demo) {
-  document.documentElement.style.background = "#1a1408";
-  document.body.style.background = "#1a1408";
+  if (overlay) {
+    document.documentElement.style.background = "transparent";
+    document.body.style.background = "transparent";
+    document.body.classList.add("overlay");
+    pageMode = "hold";
+  } else {
+    document.documentElement.style.background = "#1a1408";
+    document.body.style.background = "#1a1408";
+  }
   status.remove();
-  samples.forEach((sample, index) => {
-    setTimeout(() => addMessage(sample), index * 420);
+  const feed = overlay ? overlaySamples : samples;
+  const gap = overlay ? 1100 : 420;
+  feed.forEach((sample, index) => {
+    setTimeout(() => addMessage(sample), index * gap);
   });
   const preview = params.get("alert");
   if (preview === "warn" || preview === "error") {

@@ -21,21 +21,138 @@
   </article>
   </div>
 </div>
+<script src="/config.js"></script>
 <script>
-const DROP = 1100;
-const HOLD = 4000;
-const FALL = 900;
 const PLATFORMS = {twitch: "Twitch", youtube: "YouTube"};
 
 const stage = document.getElementById("stage");
 const card = document.getElementById("card");
 const fireworks = document.getElementById("fireworks");
-const LEADERS = {
-  bits: "Most bits leader",
-  donations: "Biggest donation leader",
-  gifts: "Most gifted leader",
-  chat: "Most comments leader"
+const DEFAULT_LEADERS = {
+  bits: "Most Bits Today",
+  donations: "Biggest donation of the day",
+  gifts: "Most Gifted Today",
+  chat: "Most Comments Today"
 };
+const DEFAULT_COMMANDS = {
+  bits: "VIP for the day",
+  donations: "Voice changer",
+  gifts: "Background effect",
+  chat: "Soundboard"
+};
+const ENTER_STYLES = ["fade", "pop", "bounce", "slideUp", "slideDown", "slideLeft", "slideRight", "drop", "fall"];
+const EXIT_STYLES = ENTER_STYLES.slice();
+const MOTION_ALIASES = {
+  scale: "pop",
+  slide: "slideUp",
+  "slide-up": "slideUp",
+  "slide-down": "slideDown",
+  "slide-left": "slideLeft",
+  "slide-right": "slideRight"
+};
+const DEFAULT_REWARD_ALERTS = {
+  x: 940,
+  y: 420,
+  width: 680,
+  height: 220,
+  enter: "drop",
+  exit: "fall",
+  enterMs: 1100,
+  exitMs: 900,
+  dropMs: 1100,
+  holdMs: 4000,
+  fallMs: 900,
+  fireworks: true,
+  fireworksOn: ["bits", "donations", "gifts", "chat"],
+  titles: Object.assign({}, DEFAULT_LEADERS),
+  awardPrefix: "Awarded ",
+  awardPerkSuffix: " perk"
+};
+
+function pickMotion(value, allowed, fallback) {
+  let text = String(value == null ? "" : value).trim();
+  if (MOTION_ALIASES[text]) text = MOTION_ALIASES[text];
+  if (MOTION_ALIASES[text.toLowerCase()]) text = MOTION_ALIASES[text.toLowerCase()];
+  if (allowed.indexOf(text) >= 0) return text;
+  const lowered = text.toLowerCase();
+  for (let i = 0; i < allowed.length; i += 1) {
+    if (allowed[i].toLowerCase() === lowered) return allowed[i];
+  }
+  return fallback;
+}
+
+function rewardAlertsConfig() {
+  const raw = (window.QAULITY_CONFIG && window.QAULITY_CONFIG.rewardAlerts) || {};
+  const titles = Object.assign({}, DEFAULT_REWARD_ALERTS.titles, raw.titles || {});
+  const enterMs = Number.isFinite(Number(raw.enterMs))
+    ? Number(raw.enterMs)
+    : (Number.isFinite(Number(raw.dropMs)) ? Number(raw.dropMs) : DEFAULT_REWARD_ALERTS.enterMs);
+  const exitMs = Number.isFinite(Number(raw.exitMs))
+    ? Number(raw.exitMs)
+    : (Number.isFinite(Number(raw.fallMs)) ? Number(raw.fallMs) : DEFAULT_REWARD_ALERTS.exitMs);
+  const fireworksOn = Array.isArray(raw.fireworksOn)
+    ? raw.fireworksOn.map(String)
+    : DEFAULT_REWARD_ALERTS.fireworksOn.slice();
+  return {
+    x: Number.isFinite(Number(raw.x)) ? Number(raw.x) : DEFAULT_REWARD_ALERTS.x,
+    y: Number.isFinite(Number(raw.y)) ? Number(raw.y) : DEFAULT_REWARD_ALERTS.y,
+    width: Number.isFinite(Number(raw.width)) ? Number(raw.width) : DEFAULT_REWARD_ALERTS.width,
+    height: Number.isFinite(Number(raw.height)) ? Number(raw.height) : DEFAULT_REWARD_ALERTS.height,
+    enter: pickMotion(raw.enter, ENTER_STYLES, DEFAULT_REWARD_ALERTS.enter),
+    exit: pickMotion(raw.exit, EXIT_STYLES, DEFAULT_REWARD_ALERTS.exit),
+    enterMs: enterMs,
+    exitMs: exitMs,
+    dropMs: enterMs,
+    holdMs: Number.isFinite(Number(raw.holdMs)) ? Number(raw.holdMs) : DEFAULT_REWARD_ALERTS.holdMs,
+    fallMs: exitMs,
+    fireworks: raw.fireworks !== false,
+    fireworksOn: fireworksOn,
+    titles: titles,
+    awardPrefix: raw.awardPrefix != null ? String(raw.awardPrefix) : DEFAULT_REWARD_ALERTS.awardPrefix,
+    awardPerkSuffix: raw.awardPerkSuffix != null ? String(raw.awardPerkSuffix) : DEFAULT_REWARD_ALERTS.awardPerkSuffix
+  };
+}
+
+function applyRewardLayout(cfg) {
+  const root = document.documentElement;
+  root.style.setProperty("--reward-x", cfg.x + "px");
+  root.style.setProperty("--reward-y", cfg.y + "px");
+  root.style.setProperty("--reward-w", cfg.width + "px");
+  root.style.setProperty("--reward-h", cfg.height + "px");
+  root.style.setProperty("--reward-drop", cfg.enterMs + "ms");
+  root.style.setProperty("--reward-fall", cfg.exitMs + "ms");
+  if (overlay || window.innerWidth >= 900) document.body.classList.add("placed");
+}
+
+function applyRewardMotion(cfg) {
+  stage.dataset.enter = cfg.enter;
+  stage.dataset.exit = cfg.exit;
+}
+
+function seatCopy() {
+  const cfg = rewardSettings;
+  const perks = (window.QAULITY_CONFIG && window.QAULITY_CONFIG.perks) || {};
+  const credits = (window.QAULITY_CONFIG && window.QAULITY_CONFIG.credits) || {};
+  const perkTitles = perks.titles || {};
+  const cards = credits.cards || {};
+  const perksOn = perks.enabled !== false;
+  const seats = {};
+  ["bits", "donations", "gifts", "chat"].forEach(function (key) {
+    const creditCard = cards[key] || {};
+    const cardOn = creditCard.enabled !== false;
+    const command = String(perkTitles[key] != null ? perkTitles[key] : DEFAULT_COMMANDS[key]).trim();
+    const category = String(
+      (cfg.titles && cfg.titles[key]) || creditCard.title || DEFAULT_LEADERS[key]
+    ).trim() || DEFAULT_LEADERS[key];
+    seats[key] = {
+      enabled: perksOn && cardOn && !!command,
+      category: category,
+      command: command,
+      list: key === "bits" ? "" : "!perks"
+    };
+  });
+  return seats;
+}
 
 const kickerEl = document.getElementById("kicker");
 const nameEl = document.getElementById("name");
@@ -43,6 +160,42 @@ const platformEl = document.getElementById("platform");
 const awardEl = document.getElementById("award");
 const params = new URLSearchParams(location.search);
 const demo = params.get("demo") === "1";
+const overlay = params.get("overlay") === "1";
+const rewardSettings = rewardAlertsConfig();
+if (params.get("enter")) rewardSettings.enter = pickMotion(params.get("enter"), ENTER_STYLES, rewardSettings.enter);
+if (params.get("exit")) rewardSettings.exit = pickMotion(params.get("exit"), EXIT_STYLES, rewardSettings.exit);
+["enterMs", "dropMs"].forEach(function (key) {
+  if (!params.get(key)) return;
+  const ms = Number(params.get(key));
+  if (Number.isFinite(ms)) {
+    rewardSettings.enterMs = ms;
+    rewardSettings.dropMs = ms;
+  }
+});
+["exitMs", "fallMs"].forEach(function (key) {
+  if (!params.get(key)) return;
+  const ms = Number(params.get(key));
+  if (Number.isFinite(ms)) {
+    rewardSettings.exitMs = ms;
+    rewardSettings.fallMs = ms;
+  }
+});
+if (params.get("holdMs")) {
+  const ms = Number(params.get("holdMs"));
+  if (Number.isFinite(ms)) rewardSettings.holdMs = ms;
+}
+applyRewardLayout(rewardSettings);
+applyRewardMotion(rewardSettings);
+
+window.addEventListener("message", function (event) {
+  const data = event.data;
+  if (!data || data.source !== "qaulity-config" || data.kind !== "reward-pos") return;
+  if (Number.isFinite(Number(data.x))) rewardSettings.x = Number(data.x);
+  if (Number.isFinite(Number(data.y))) rewardSettings.y = Number(data.y);
+  if (Number.isFinite(Number(data.width))) rewardSettings.width = Number(data.width);
+  if (Number.isFinite(Number(data.height))) rewardSettings.height = Number(data.height);
+  applyRewardLayout(rewardSettings);
+});
 
 const queue = [];
 let showing = false;
@@ -84,8 +237,19 @@ function boom(burst) {
   }
 }
 
-function launch() {
+function fireworksFor(key) {
+  if (!rewardSettings.fireworks) return false;
+  const allowed = rewardSettings.fireworksOn || [];
+  return !allowed.length || allowed.indexOf(key) >= 0;
+}
+
+function launch(key) {
+  if (!fireworksFor(key)) {
+    fireworks.replaceChildren();
+    return;
+  }
   fireworks.replaceChildren();
+  fireworks.classList.add("launch");
   const bursts = [
     { x: 0, y: -150, color: "#e2ac2b", glow: "#f0d78c", radius: 110, count: 24 },
     { x: -180, y: -100, color: "#e07a9a", glow: "#f4f1ea", radius: 90, count: 20 },
@@ -126,12 +290,16 @@ function playSeat() {
 function show(item) {
   showing = true;
   playSeat();
-  kickerEl.textContent = LEADERS[item.key] || item.category;
+  const seats = seatCopy();
+  const seat = seats[item.key] || {};
+  kickerEl.textContent = seat.category || item.category;
   nameEl.textContent = item.name;
   platformEl.textContent = "";
   platformEl.dataset.platform = item.platform;
   platformEl.setAttribute("aria-label", PLATFORMS[item.platform] || item.platform);
-  awardEl.textContent = "Awarded " + item.command + (item.command === "VIP for the day" ? "" : " perk");
+  const command = seat.command || item.command;
+  const bare = item.key === "bits" || !item.list;
+  awardEl.textContent = rewardSettings.awardPrefix + command + (bare ? "" : rewardSettings.awardPerkSuffix);
   card.dataset.key = item.key || "";
   clearTimers();
   fireworks.classList.remove("launch");
@@ -139,7 +307,9 @@ function show(item) {
   stage.hidden = false;
   void stage.offsetWidth;
   stage.classList.add("show");
-  later(launch, DROP);
+  later(function () {
+    launch(item.key);
+  }, rewardSettings.enterMs);
   later(function () {
     stage.classList.add("leave");
     later(function () {
@@ -148,18 +318,27 @@ function show(item) {
       if (!demo) stage.hidden = true;
       showing = false;
       pump();
-    }, FALL);
-  }, DROP + HOLD);
+    }, rewardSettings.exitMs);
+  }, rewardSettings.enterMs + rewardSettings.holdMs);
 }
 
 function queueDemos() {
-  DEMOS.forEach(function (item) {
+  const seats = seatCopy();
+  const samples = [
+    { name: "Juniper", platform: "twitch", key: "bits" },
+    { name: "Juniper", platform: "youtube", key: "donations" },
+    { name: "Moss", platform: "twitch", key: "gifts" },
+    { name: "Nia", platform: "youtube", key: "chat" }
+  ];
+  samples.forEach(function (item) {
+    const seat = seats[item.key];
+    if (!seat || !seat.enabled) return;
     queue.push({
       name: item.name,
       platform: item.platform,
-      category: item.category,
-      command: item.command,
-      list: item.list,
+      category: seat.category,
+      command: seat.command,
+      list: seat.list,
       key: item.key
     });
   });
@@ -189,23 +368,35 @@ function enqueue(item) {
   pump();
 }
 
-const DEMOS = [
-  { name: "Juniper", platform: "twitch", category: "Most bits awarded of the day", command: "VIP for the day", list: "", key: "bits" },
-  { name: "Juniper", platform: "youtube", category: "Biggest donation of the day", command: "Voice changer", list: "!perks", key: "donations" },
-  { name: "Moss", platform: "twitch", category: "Most gifted of the day", command: "Background effect", list: "!perks", key: "gifts" },
-  { name: "Nia", platform: "youtube", category: "Most comments of the day", command: "Soundboard", list: "!perks", key: "chat" }
-];
-
 function fitDemo() {
   const scale = Math.min(window.innerWidth / 1080, window.innerHeight / 1920);
   document.documentElement.style.setProperty("--demo-scale", String(scale));
 }
 
+if (overlay) document.body.classList.add("overlay");
+
 if (demo) {
-  document.body.classList.add("demo");
-  fitDemo();
-  window.addEventListener("resize", fitDemo);
+  if (!overlay) {
+    document.body.classList.add("demo");
+    fitDemo();
+    window.addEventListener("resize", fitDemo);
+  }
   pump();
+} else if (params.get("key")) {
+  const onceKey = String(params.get("key") || "").trim();
+  const seats = seatCopy();
+  const seat = seats[onceKey] || {};
+  const oncePlatform = String(params.get("platform") || "twitch").trim().toLowerCase();
+  if (PLATFORMS[oncePlatform]) {
+    show({
+      name: String(params.get("name") || "Viewer").trim() || "Viewer",
+      platform: oncePlatform,
+      category: seat.category || params.get("category") || DEFAULT_LEADERS[onceKey] || onceKey,
+      command: seat.command || params.get("command") || DEFAULT_COMMANDS[onceKey] || onceKey,
+      list: seat.list != null ? seat.list : (onceKey === "bits" ? "" : "!perks"),
+      key: onceKey
+    });
+  }
 } else if (location.protocol === "http:" || location.protocol === "https:") {
   const source = new EventSource(location.origin + "/events");
   source.onmessage = function (event) {

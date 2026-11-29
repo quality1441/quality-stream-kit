@@ -372,8 +372,8 @@ def rank_rows(rows):
     return sorted(rows, key=lambda row: (-int(row.get("total") or 0), row.get("reachedAt") or ""))
 
 
-# Keep these titles in step with REWARDS in endscreen.html.
-# The favorite moment is a community pick and does not unlock a command.
+# Defaults. Live titles/lines come from config.json via apply_perks_config.
+# Keep these in step with endscreen.html until config.js loads.
 REWARD_TITLES = {
     "bits": "VIP for the day",
     "donations": "Voice changer",
@@ -406,6 +406,95 @@ PERK_LINES = {
 }
 
 PERK_ORDER = ("bits", "donations", "gifts", "chat")
+
+_ACTIVE_PERKS = None
+_ACTIVE_CREDITS = None
+
+
+def apply_perks_config(perks):
+    """Install streamer perk titles/lines from normalized config, or reset to defaults."""
+    global _ACTIVE_PERKS
+    if not isinstance(perks, dict):
+        _ACTIVE_PERKS = None
+        return
+    _ACTIVE_PERKS = {
+        "enabled": bool(perks.get("enabled", True)),
+        "titles": dict(perks.get("titles") or {}),
+        "lines": dict(perks.get("lines") or {}),
+    }
+
+
+def apply_credits_config(credits):
+    """Install credits card titles/enabled flags used by reward alerts."""
+    global _ACTIVE_CREDITS
+    if not isinstance(credits, dict):
+        _ACTIVE_CREDITS = None
+        return
+    cards = credits.get("cards") if isinstance(credits.get("cards"), dict) else {}
+    cleaned = {}
+    for key, entry in cards.items():
+        if isinstance(entry, dict):
+            cleaned[str(key)] = {
+                "enabled": bool(entry.get("enabled", True)),
+                "title": str(entry.get("title") or "").strip(),
+            }
+        elif isinstance(entry, bool):
+            cleaned[str(key)] = {"enabled": entry, "title": ""}
+        else:
+            cleaned[str(key)] = {"enabled": True, "title": str(entry or "").strip()}
+    _ACTIVE_CREDITS = {"cards": cleaned}
+
+
+def perks_enabled():
+    if _ACTIVE_PERKS is None:
+        return True
+    return bool(_ACTIVE_PERKS.get("enabled", True))
+
+
+def reward_title(key):
+    key = str(key or "")
+    if _ACTIVE_PERKS is not None:
+        titles = _ACTIVE_PERKS.get("titles") or {}
+        if key in titles:
+            return str(titles.get(key) or "").strip()
+    return str(REWARD_TITLES.get(key) or "")
+
+
+def reward_category(key):
+    key = str(key or "")
+    if _ACTIVE_CREDITS is not None:
+        card = (_ACTIVE_CREDITS.get("cards") or {}).get(key) or {}
+        title = str(card.get("title") or "").strip()
+        if title:
+            return title
+    return str(REWARD_CATEGORIES.get(key) or "")
+
+
+def credit_card_enabled(key):
+    key = str(key or "")
+    if _ACTIVE_CREDITS is None:
+        return True
+    card = (_ACTIVE_CREDITS.get("cards") or {}).get(key)
+    if not card:
+        return True
+    return bool(card.get("enabled", True))
+
+
+def perk_line(key):
+    key = str(key or "")
+    if _ACTIVE_PERKS is not None:
+        lines = _ACTIVE_PERKS.get("lines") or {}
+        if key in lines:
+            text = str(lines.get(key) or "").strip()
+            if text:
+                return text
+            title = reward_title(key)
+            return (title + ".") if title else ""
+    return str(PERK_LINES.get(key) or "")
+
+
+def perk_active(key):
+    return perks_enabled() and bool(reward_title(key)) and credit_card_enabled(key)
 
 # voice is the donations leader. sound is the comments leader.
 # effect is the gifts leader.
@@ -1071,6 +1160,8 @@ class Daybook:
             return notices
 
     def _offer_reward(self, key):
+        if not perk_active(key):
+            return
         leader = self._reward_leader(key)
         rewards = self.data.setdefault("rewards", {})
         if not isinstance(rewards, dict):
@@ -1082,12 +1173,13 @@ class Daybook:
         if str(rewards.get(key) or "") == pid:
             return
         rewards[key] = pid
+        title = reward_title(key)
         self._notices.append({
             "name": name,
             "platform": platform,
-            "reward": REWARD_TITLES[key],
-            "category": REWARD_CATEGORIES[key],
-            "command": REWARD_TITLES[key],
+            "reward": title,
+            "category": reward_category(key),
+            "command": title,
             "list": REWARD_LIST[key],
             "key": key,
         })
@@ -1163,6 +1255,8 @@ class Daybook:
     def perk_message(self, platform, user, display):
         """What !perks should say to this viewer."""
         with self.lock:
+            if not perks_enabled():
+                return "Perks are turned off on this channel."
             if not self._ready():
                 return "Perks are tracked once the stream is live."
             ids = caller_ids(platform, user, display)
@@ -1170,15 +1264,19 @@ class Daybook:
             taken = []
             open_names = []
             for key in PERK_ORDER:
+                if not perk_active(key):
+                    continue
                 standing = self._perk_standing(key)
                 if standing and standing["pid"] in ids:
-                    held.append(PERK_LINES[key])
+                    held.append(perk_line(key))
                 elif standing:
                     taken.append(_catch_line(key, standing))
                 else:
-                    open_names.append(PERK_OPEN_NAMES[key])
+                    open_names.append(reward_title(key) or PERK_OPEN_NAMES[key])
             if held:
                 return " ".join(held)
+            if not taken and not open_names:
+                return "No perk seats are offered on this channel."
             if not taken:
                 return "No seats are taken yet. Lead bits, donations, gifts, or comments and !perks will list what you unlocked."
             message = " ".join(taken)
@@ -1664,6 +1762,14 @@ PERK_OPEN_NAMES = {
     "chat": "Soundboard",
 }
 
+PERK_CATCH_HINTS = {
+    "bits": "Cheer more than that to take it.",
+    "donations": "Donate more than that to take it.",
+    "gifts": "Gift more than that to take it.",
+    "chat": "Comment more than that to take it.",
+}
+
+# Legacy templates (name, score). Prefer title-aware _catch_line below.
 PERK_CATCH = {
     "bits": "@%s holds VIP for the day with %s. Cheer more than that to take it.",
     "donations": "@%s holds the voice changer with %s. Donate more than that to take it.",
@@ -1680,7 +1786,11 @@ def _count_phrase(total, word):
 
 
 def _catch_line(key, standing):
-    return PERK_CATCH[key] % (standing["name"], standing["score"])
+    title = reward_title(key) or PERK_OPEN_NAMES.get(key) or "this perk"
+    hint = PERK_CATCH_HINTS.get(key) or "Pass their total to take it."
+    if _ACTIVE_PERKS is None and key in PERK_CATCH:
+        return PERK_CATCH[key] % (standing["name"], standing["score"])
+    return "@%s holds %s with %s. %s" % (standing["name"], title, standing["score"], hint)
 
 
 def _join_names(names):

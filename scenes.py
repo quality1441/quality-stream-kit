@@ -20,6 +20,20 @@ ALERT_X = 1010.0
 ALERT_Y = 180.0
 CSS = "body { background-color: rgba(0, 0, 0, 0); margin: 0; overflow: hidden; }"
 
+
+def _alert_box():
+    width, height, x, y = ALERT_W, ALERT_H, ALERT_X, ALERT_Y
+    try:
+        import bundle_config
+        alerts = bundle_config.load().get("alerts") or {}
+        width = int(alerts.get("width") or width)
+        height = int(alerts.get("height") or height)
+        x = float(alerts.get("x") if alerts.get("x") is not None else x)
+        y = float(alerts.get("y") if alerts.get("y") is not None else y)
+    except Exception:
+        pass
+    return width, height, x, y
+
 SCENES = (
     ("Just Chatting", "just-chatting.html", "Just Chatting layout"),
     ("Be Right Back", "brb.html", "Be Right Back layout"),
@@ -143,13 +157,14 @@ def create(props, prop):
                     False,
                     2,
                 )
+            alert_w, alert_h, alert_x0, alert_y0 = _alert_box()
             if alerts is None:
                 alerts = _browser(
                     "Alerts",
                     "http://127.0.0.1:%s/alert.html" % alert_port,
                     False,
-                    ALERT_W,
-                    ALERT_H,
+                    alert_w,
+                    alert_h,
                     False,
                     False,
                     0,
@@ -163,11 +178,11 @@ def create(props, prop):
                 canvas_h = scale_y * BASE_H
                 if canvas_h > canvas_w:
                     fit = canvas_w / BASE_W
-                    alert_x = (canvas_w - ALERT_W * fit) / 2
+                    alert_x = (canvas_w - alert_w * fit) / 2
                     alert_y = canvas_h * 0.08
                     _place(scene, alerts, alert_x, alert_y, fit, fit)
                 else:
-                    _place(scene, alerts, ALERT_X * scale_x, ALERT_Y * scale_y, scale_x, scale_y)
+                    _place(scene, alerts, alert_x0 * scale_x, alert_y0 * scale_y, scale_x, scale_y)
             if scene_name == "Stream Ending":
                 credits = _browser(
                     "Credits",

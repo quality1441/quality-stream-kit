@@ -66,6 +66,7 @@ body.demo .stage {
   position: relative;
   box-sizing: border-box;
   width: 100%;
+  min-height: inherit;
   padding: 0;
   overflow: hidden;
   background: var(--accent);
@@ -83,18 +84,43 @@ body.demo .stage {
 
 .rig {
   position: relative;
-  width: min(680px, calc(100% - 72px));
-  transform: translateY(-120vh);
+  width: min(var(--reward-w, 680px), calc(100% - 72px));
+  min-height: var(--reward-h, 220px);
+  opacity: 0;
   transform-origin: center bottom;
 }
 
-.stage.show .rig {
-  animation: card-drop 1100ms linear forwards;
+body.placed .stage {
+  display: block;
 }
 
-.stage.leave .rig {
-  animation: card-fall 900ms cubic-bezier(0.45, 0, 0.9, 0.4) forwards;
+body.placed .rig {
+  position: absolute;
+  left: var(--reward-x, 940px);
+  top: var(--reward-y, 420px);
+  width: var(--reward-w, 680px);
+  min-height: var(--reward-h, 220px);
 }
+
+.stage.show[data-enter="fade"] .rig { animation: reward-enter-fade var(--reward-drop, 1100ms) ease-out forwards; }
+.stage.show[data-enter="pop"] .rig { animation: reward-enter-pop var(--reward-drop, 1100ms) ease-out forwards; }
+.stage.show[data-enter="bounce"] .rig { animation: reward-enter-bounce var(--reward-drop, 1100ms) ease-out forwards; }
+.stage.show[data-enter="slideUp"] .rig { animation: reward-enter-slide-up var(--reward-drop, 1100ms) ease-out forwards; }
+.stage.show[data-enter="slideDown"] .rig { animation: reward-enter-slide-down var(--reward-drop, 1100ms) ease-out forwards; }
+.stage.show[data-enter="slideLeft"] .rig { animation: reward-enter-slide-left var(--reward-drop, 1100ms) ease-out forwards; }
+.stage.show[data-enter="slideRight"] .rig { animation: reward-enter-slide-right var(--reward-drop, 1100ms) ease-out forwards; }
+.stage.show[data-enter="drop"] .rig { animation: reward-enter-drop var(--reward-drop, 1100ms) linear forwards; }
+.stage.show[data-enter="fall"] .rig { animation: reward-enter-fall var(--reward-drop, 1100ms) ease-out forwards; }
+
+.stage.leave[data-exit="fade"] .rig { animation: reward-exit-fade var(--reward-fall, 900ms) ease-in forwards; }
+.stage.leave[data-exit="pop"] .rig { animation: reward-exit-pop var(--reward-fall, 900ms) ease-in forwards; }
+.stage.leave[data-exit="bounce"] .rig { animation: reward-exit-bounce var(--reward-fall, 900ms) ease-in forwards; }
+.stage.leave[data-exit="slideUp"] .rig { animation: reward-exit-slide-up var(--reward-fall, 900ms) ease-in forwards; }
+.stage.leave[data-exit="slideDown"] .rig { animation: reward-exit-slide-down var(--reward-fall, 900ms) ease-in forwards; }
+.stage.leave[data-exit="slideLeft"] .rig { animation: reward-exit-slide-left var(--reward-fall, 900ms) ease-in forwards; }
+.stage.leave[data-exit="slideRight"] .rig { animation: reward-exit-slide-right var(--reward-fall, 900ms) ease-in forwards; }
+.stage.leave[data-exit="drop"] .rig { animation: reward-exit-drop var(--reward-fall, 900ms) ease-in forwards; }
+.stage.leave[data-exit="fall"] .rig { animation: reward-exit-fall var(--reward-fall, 900ms) cubic-bezier(0.45, 0, 0.9, 0.4) forwards; }
 
 .fireworks {
   position: absolute;
@@ -185,8 +211,68 @@ body.demo .stage {
 .platform[data-platform="twitch"] { --mark: var(--twitch-mark); }
 .platform[data-platform="youtube"] { --mark: var(--youtube-mark); }
 
-@keyframes card-drop {
+@keyframes reward-enter-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes reward-exit-fade {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes reward-enter-pop {
+  from { opacity: 0; transform: scale(0.82); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes reward-exit-pop {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: scale(0.82); }
+}
+@keyframes reward-enter-bounce {
+  0% { opacity: 0; transform: scale(0.55); }
+  55% { opacity: 1; transform: scale(1.08); }
+  75% { transform: scale(0.96); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes reward-exit-bounce {
+  0% { opacity: 1; transform: none; }
+  35% { transform: scale(1.06); }
+  100% { opacity: 0; transform: scale(0.5); }
+}
+@keyframes reward-enter-slide-up {
+  from { opacity: 0; transform: translateY(80px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes reward-exit-slide-up {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(-80px); }
+}
+@keyframes reward-enter-slide-down {
+  from { opacity: 0; transform: translateY(-80px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes reward-exit-slide-down {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(80px); }
+}
+@keyframes reward-enter-slide-left {
+  from { opacity: 0; transform: translateX(120px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes reward-exit-slide-left {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateX(-120px); }
+}
+@keyframes reward-enter-slide-right {
+  from { opacity: 0; transform: translateX(-120px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes reward-exit-slide-right {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateX(120px); }
+}
+@keyframes reward-enter-drop {
   0% {
+    opacity: 1;
     transform: translateY(-120vh) rotate(-5deg);
     animation-timing-function: cubic-bezier(0.18, 0.85, 0.28, 1);
   }
@@ -202,10 +288,18 @@ body.demo .stage {
     transform: translateY(2px) rotate(-0.8deg);
     animation-timing-function: ease-out;
   }
-  100% { transform: translateY(0) rotate(0deg); }
+  100% { opacity: 1; transform: translateY(0) rotate(0deg); }
 }
-
-@keyframes card-fall {
+@keyframes reward-enter-fall {
+  0% { opacity: 0; transform: translateY(115vh); }
+  70% { opacity: 1; transform: translateY(-10px); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes reward-exit-drop {
+  from { opacity: 1; transform: translateY(0) rotate(0deg); }
+  to { opacity: 0; transform: translateY(-120vh) rotate(-4deg); }
+}
+@keyframes reward-exit-fall {
   from { opacity: 1; transform: translateY(0); }
   35% { opacity: 1; }
   to { opacity: 0; transform: translateY(115vh); }

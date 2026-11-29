@@ -21,19 +21,30 @@ html, body {
 body.demo {
   background: #07080a;
 }
+body.overlay {
+  background: transparent;
+}
 .slot {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 540px;
-  height: 120px;
+  width: var(--alert-w, 540px);
+  height: var(--alert-h, 120px);
   transform: translate(-50%, -50%);
 }
 body.demo .slot {
   transform: translate(-50%, -50%) scale(var(--demo-scale, 1));
 }
+body.overlay .slot,
+body.placed .slot {
+  left: var(--alert-x, 1010px);
+  top: var(--alert-y, 180px);
+  transform: none;
+}
 .card {
   --accent: #49b7ef;
+  --alert-enter-ms: 420ms;
+  --alert-exit-ms: 380ms;
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -44,30 +55,111 @@ body.demo .slot {
   color: #1a1408;
   font-family: Anton, Impact, sans-serif;
   opacity: 0;
-  transform: scale(0.96);
   transform-origin: center center;
 }
 .card[data-kind="follow"] { --accent: #49b7ef; }
 .card[data-kind="sub"],
+.card[data-kind="resub"],
 .card[data-kind="member"] { --accent: #d7a4ff; }
 .card[data-kind="raid"] { --accent: #f0d78c; }
 .card[data-kind="gift"] { --accent: #7eb6ff; }
 .card[data-kind="cheer"] { --accent: #e2ac2b; }
 .card[data-kind="donation"],
 .card[data-kind="superchat"] { --accent: #e07a9a; }
-.card.show {
-  animation: card-in 420ms ease-out forwards;
+.card.show[data-enter="fade"] { animation: alert-enter-fade var(--alert-enter-ms) ease-out forwards; }
+.card.show[data-enter="pop"] { animation: alert-enter-pop var(--alert-enter-ms) ease-out forwards; }
+.card.show[data-enter="bounce"] { animation: alert-enter-bounce var(--alert-enter-ms) ease-out forwards; }
+.card.show[data-enter="slideUp"] { animation: alert-enter-slide-up var(--alert-enter-ms) ease-out forwards; }
+.card.show[data-enter="slideDown"] { animation: alert-enter-slide-down var(--alert-enter-ms) ease-out forwards; }
+.card.show[data-enter="slideLeft"] { animation: alert-enter-slide-left var(--alert-enter-ms) ease-out forwards; }
+.card.show[data-enter="slideRight"] { animation: alert-enter-slide-right var(--alert-enter-ms) ease-out forwards; }
+.card.show[data-enter="drop"] { animation: alert-enter-drop var(--alert-enter-ms) linear forwards; }
+.card.show[data-enter="fall"] { animation: alert-enter-fall var(--alert-enter-ms) ease-out forwards; }
+.card.leave[data-exit="fade"] { animation: alert-exit-fade var(--alert-exit-ms) ease-in forwards; }
+.card.leave[data-exit="pop"] { animation: alert-exit-pop var(--alert-exit-ms) ease-in forwards; }
+.card.leave[data-exit="bounce"] { animation: alert-exit-bounce var(--alert-exit-ms) ease-in forwards; }
+.card.leave[data-exit="slideUp"] { animation: alert-exit-slide-up var(--alert-exit-ms) ease-in forwards; }
+.card.leave[data-exit="slideDown"] { animation: alert-exit-slide-down var(--alert-exit-ms) ease-in forwards; }
+.card.leave[data-exit="slideLeft"] { animation: alert-exit-slide-left var(--alert-exit-ms) ease-in forwards; }
+.card.leave[data-exit="slideRight"] { animation: alert-exit-slide-right var(--alert-exit-ms) ease-in forwards; }
+.card.leave[data-exit="drop"] { animation: alert-exit-drop var(--alert-exit-ms) ease-in forwards; }
+.card.leave[data-exit="fall"] { animation: alert-exit-fall var(--alert-exit-ms) cubic-bezier(0.45, 0, 0.9, 0.4) forwards; }
+@keyframes alert-enter-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
-.card.leave {
-  animation: card-out 380ms ease-in forwards;
+@keyframes alert-exit-fade {
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
-@keyframes card-in {
-  from { opacity: 0; transform: scale(0.96); }
+@keyframes alert-enter-pop {
+  from { opacity: 0; transform: scale(0.86); }
   to { opacity: 1; transform: none; }
 }
-@keyframes card-out {
+@keyframes alert-exit-pop {
   from { opacity: 1; transform: none; }
-  to { opacity: 0; transform: scale(0.96); }
+  to { opacity: 0; transform: scale(0.86); }
+}
+@keyframes alert-enter-bounce {
+  0% { opacity: 0; transform: scale(0.6); }
+  55% { opacity: 1; transform: scale(1.08); }
+  75% { transform: scale(0.96); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes alert-exit-bounce {
+  0% { opacity: 1; transform: none; }
+  35% { transform: scale(1.08); }
+  100% { opacity: 0; transform: scale(0.55); }
+}
+@keyframes alert-enter-slide-up {
+  from { opacity: 0; transform: translateY(48px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes alert-exit-slide-up {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(-48px); }
+}
+@keyframes alert-enter-slide-down {
+  from { opacity: 0; transform: translateY(-48px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes alert-exit-slide-down {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(48px); }
+}
+@keyframes alert-enter-slide-left {
+  from { opacity: 0; transform: translateX(72px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes alert-exit-slide-left {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateX(-72px); }
+}
+@keyframes alert-enter-slide-right {
+  from { opacity: 0; transform: translateX(-72px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes alert-exit-slide-right {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateX(72px); }
+}
+@keyframes alert-enter-drop {
+  0% { opacity: 0; transform: translateY(-120%); }
+  70% { opacity: 1; transform: translateY(8px); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes alert-enter-fall {
+  0% { opacity: 0; transform: translateY(120%); }
+  70% { opacity: 1; transform: translateY(-8px); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes alert-exit-drop {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(-120%); }
+}
+@keyframes alert-exit-fall {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(120%); }
 }
 .titlebar {
   display: flex;
@@ -216,18 +308,139 @@ body.demo .slot {
   </article>
   <div class="fireworks" id="fireworks" aria-hidden="true"></div>
 </div>
+<script src="/config.js"></script>
 <script>
 const params = new URLSearchParams(location.search);
 const demo = params.get("demo") === "1";
+const overlay = params.get("overlay") === "1";
+const ENTER_STYLES = ["fade", "pop", "bounce", "slideUp", "slideDown", "slideLeft", "slideRight", "drop", "fall"];
+const EXIT_STYLES = ENTER_STYLES.slice();
+const MOTION_ALIASES = {
+  scale: "pop",
+  slide: "slideUp",
+  "slide-up": "slideUp",
+  "slide-down": "slideDown",
+  "slide-left": "slideLeft",
+  "slide-right": "slideRight"
+};
+const DEFAULT_ALERTS = {
+  x: 1010,
+  y: 180,
+  width: 540,
+  height: 120,
+  holdMs: 3600,
+  enter: "pop",
+  exit: "fade",
+  enterMs: 420,
+  exitMs: 380,
+  fireworks: true,
+  fireworksOn: ["raid", "resub", "gift"],
+  titles: {
+    follow: "NEW FOLLOWER",
+    followYoutube: "NEW SUBSCRIBER",
+    sub: "NEW SUB",
+    resub: "RESUB",
+    member: "NEW MEMBER",
+    raid: "RAID",
+    gift: "GIFTED",
+    cheer: "BITS",
+    superchat: "SUPER CHAT",
+    donation: "DONATION"
+  }
+};
+
+function pickMotion(value, allowed, fallback) {
+  let text = String(value == null ? "" : value).trim();
+  if (MOTION_ALIASES[text]) text = MOTION_ALIASES[text];
+  if (MOTION_ALIASES[text.toLowerCase()]) text = MOTION_ALIASES[text.toLowerCase()];
+  if (allowed.indexOf(text) >= 0) return text;
+  const lowered = text.toLowerCase();
+  for (let i = 0; i < allowed.length; i += 1) {
+    if (allowed[i].toLowerCase() === lowered) return allowed[i];
+  }
+  return fallback;
+}
+
+function alertsConfig() {
+  const raw = (window.QAULITY_CONFIG && window.QAULITY_CONFIG.alerts) || {};
+  const titles = Object.assign({}, DEFAULT_ALERTS.titles, raw.titles || {});
+  const fireworksOn = Array.isArray(raw.fireworksOn) ? raw.fireworksOn.map(String) : DEFAULT_ALERTS.fireworksOn.slice();
+  return {
+    x: Number.isFinite(Number(raw.x)) ? Number(raw.x) : DEFAULT_ALERTS.x,
+    y: Number.isFinite(Number(raw.y)) ? Number(raw.y) : DEFAULT_ALERTS.y,
+    width: Number.isFinite(Number(raw.width)) ? Number(raw.width) : DEFAULT_ALERTS.width,
+    height: Number.isFinite(Number(raw.height)) ? Number(raw.height) : DEFAULT_ALERTS.height,
+    holdMs: Number.isFinite(Number(raw.holdMs)) ? Number(raw.holdMs) : DEFAULT_ALERTS.holdMs,
+    enter: pickMotion(raw.enter, ENTER_STYLES, DEFAULT_ALERTS.enter),
+    exit: pickMotion(raw.exit, EXIT_STYLES, DEFAULT_ALERTS.exit),
+    enterMs: Number.isFinite(Number(raw.enterMs)) ? Number(raw.enterMs) : DEFAULT_ALERTS.enterMs,
+    exitMs: Number.isFinite(Number(raw.exitMs)) ? Number(raw.exitMs) : DEFAULT_ALERTS.exitMs,
+    fireworks: raw.fireworks !== false,
+    fireworksOn: fireworksOn,
+    titles: titles
+  };
+}
+
+function applyAlertLayout(cfg) {
+  const root = document.documentElement;
+  root.style.setProperty("--alert-x", cfg.x + "px");
+  root.style.setProperty("--alert-y", cfg.y + "px");
+  root.style.setProperty("--alert-w", cfg.width + "px");
+  root.style.setProperty("--alert-h", cfg.height + "px");
+  root.style.setProperty("--alert-enter-ms", cfg.enterMs + "ms");
+  root.style.setProperty("--alert-exit-ms", cfg.exitMs + "ms");
+  if (overlay || Math.min(window.innerWidth, window.innerHeight) > 400) {
+    if (overlay || window.innerWidth >= 900) document.body.classList.add("placed");
+  }
+}
+
+function applyAlertMotion(cfg) {
+  const cardEl = document.getElementById("card");
+  if (!cardEl) return;
+  cardEl.dataset.enter = cfg.enter;
+  cardEl.dataset.exit = cfg.exit;
+  cardEl.style.setProperty("--alert-enter-ms", cfg.enterMs + "ms");
+  cardEl.style.setProperty("--alert-exit-ms", cfg.exitMs + "ms");
+}
+
+const alertSettings = alertsConfig();
+if (params.get("enter")) alertSettings.enter = pickMotion(params.get("enter"), ENTER_STYLES, alertSettings.enter);
+if (params.get("exit")) alertSettings.exit = pickMotion(params.get("exit"), EXIT_STYLES, alertSettings.exit);
+if (params.get("enterMs")) {
+  const ms = Number(params.get("enterMs"));
+  if (Number.isFinite(ms)) alertSettings.enterMs = ms;
+}
+if (params.get("exitMs")) {
+  const ms = Number(params.get("exitMs"));
+  if (Number.isFinite(ms)) alertSettings.exitMs = ms;
+}
+if (params.get("holdMs")) {
+  const ms = Number(params.get("holdMs"));
+  if (Number.isFinite(ms)) alertSettings.holdMs = ms;
+}
+applyAlertLayout(alertSettings);
+applyAlertMotion(alertSettings);
+
+window.addEventListener("message", function (event) {
+  const data = event.data;
+  if (!data || data.source !== "qaulity-config" || data.kind !== "alerts-pos") return;
+  if (Number.isFinite(Number(data.x))) alertSettings.x = Number(data.x);
+  if (Number.isFinite(Number(data.y))) alertSettings.y = Number(data.y);
+  if (Number.isFinite(Number(data.width))) alertSettings.width = Number(data.width);
+  if (Number.isFinite(Number(data.height))) alertSettings.height = Number(data.height);
+  applyAlertLayout(alertSettings);
+});
+
 const types = {
-  follow: { label: "NEW FOLLOWER", platform: "twitch", sound: "swipe" },
-  sub: { label: "NEW SUB", platform: "twitch", sound: "swipe" },
-  member: { label: "NEW MEMBER", platform: "youtube", sound: "swipe" },
-  raid: { label: "RAID", platform: "twitch", sound: "swipe" },
-  gift: { label: "GIFTED", platform: "twitch", sound: "swipe" },
-  cheer: { label: "BITS", platform: "twitch", sound: "cheer" },
-  superchat: { label: "SUPER CHAT", platform: "youtube", sound: "cheer" },
-  donation: { label: "DONATION", platform: "", sound: "cheer" }
+  follow: { label: alertSettings.titles.follow, platform: "twitch", sound: "swipe" },
+  sub: { label: alertSettings.titles.sub, platform: "twitch", sound: "swipe" },
+  resub: { label: alertSettings.titles.resub, platform: "twitch", sound: "swipe" },
+  member: { label: alertSettings.titles.member, platform: "youtube", sound: "swipe" },
+  raid: { label: alertSettings.titles.raid, platform: "twitch", sound: "swipe" },
+  gift: { label: alertSettings.titles.gift, platform: "twitch", sound: "swipe" },
+  cheer: { label: alertSettings.titles.cheer, platform: "twitch", sound: "cheer" },
+  superchat: { label: alertSettings.titles.superchat, platform: "youtube", sound: "cheer" },
+  donation: { label: alertSettings.titles.donation, platform: "", sound: "cheer" }
 };
 const aliases = {
   gifted: "gift",
@@ -243,9 +456,11 @@ const DEMOS = [
   { type: "follow", name: "Moss" },
   { type: "follow", platform: "youtube", name: "Ada" },
   { type: "sub", name: "Juniper", tier: "2" },
+  { type: "resub", name: "Juniper", months: "8" },
   { type: "member", name: "Nia" },
   { type: "raid", name: "Pell", count: "42" },
   { type: "gift", name: "Moss", count: "5" },
+  { type: "gift", name: "Ada", count: "1", recipient: "Sam" },
   { type: "gift", platform: "youtube", name: "Rio", count: "3" },
   { type: "cheer", name: "Juniper", amount: "500" },
   { type: "superchat", name: "Ada", amount: "$20.00" },
@@ -257,22 +472,48 @@ function fitDemo() {
   document.documentElement.style.setProperty("--demo-scale", String(Math.max(scale, 0.4)));
 }
 
+function cleanToken(value) {
+  const text = String(value || "").trim();
+  if (!text || text.indexOf("%") !== -1) return "";
+  return text;
+}
+
+function displayName(value) {
+  const text = cleanToken(value);
+  if (!text || text.toLowerCase() === "anonymous") return "ANONYMOUS";
+  return text;
+}
+
 function detailFor(kind, query) {
-  const count = query.get("count") || "";
+  const count = cleanToken(query.get("count") || "");
   const amount = query.get("amount") || "";
   const tier = (query.get("tier") || "1").replace(/[^0-9]/g, "") || "1";
+  const months = cleanToken(query.get("months") || "").replace(/[^0-9]/g, "");
+  const recipient = cleanToken(query.get("recipient") || "");
   const platform = card.dataset.platform;
   if (kind === "sub") return "TIER " + tier;
+  if (kind === "resub") {
+    if (months === "1") return "1 MONTH";
+    if (months) return months + " MONTHS";
+    return "TIER " + tier;
+  }
   if (kind === "raid" && count) return count + " VIEWERS";
-  if (kind === "gift" && count) return count + (platform === "youtube" ? " MEMBERS" : " SUBS");
+  if (kind === "gift" && recipient && (!count || count === "1")) return "TO " + recipient.toUpperCase();
+  if (kind === "gift" && count) {
+    const one = count === "1";
+    if (platform === "youtube") return count + (one ? " MEMBER" : " MEMBERS");
+    return count + (one ? " SUB" : " SUBS");
+  }
   if (kind === "cheer" && amount) return amount + " BITS";
   if ((kind === "donation" || kind === "superchat") && amount) return amount;
   return "";
 }
 
 function labelFor(kind, platform) {
-  if (kind === "follow" && platform === "youtube") return "NEW SUBSCRIBER";
-  return types[kind].label;
+  if (kind === "follow" && platform === "youtube") {
+    return alertSettings.titles.followYoutube || types[kind].label;
+  }
+  return (alertSettings.titles[kind] || types[kind].label);
 }
 
 function safeImage(value) {
@@ -313,15 +554,24 @@ function boom(burst) {
   }
 }
 
-function launchRaid() {
+function launchFireworks(colors) {
   fireworks.replaceChildren();
   [
-    { x: 0, y: 0, color: "#e2ac2b", glow: "#fff6d0", radius: 70, count: 18, delay: 0 },
-    { x: -160, y: 6, color: "#fff6d0", glow: "#e2ac2b", radius: 58, count: 16, delay: 140 },
-    { x: 160, y: 6, color: "#e07a9a", glow: "#f0d78c", radius: 58, count: 16, delay: 260 },
-    { x: -70, y: 18, color: "#f0d78c", glow: "#fff6d0", radius: 46, count: 14, delay: 420 },
-    { x: 78, y: 18, color: "#e2ac2b", glow: "#fff6d0", radius: 46, count: 14, delay: 520 }
+    { x: 0, y: 0, color: colors[0], glow: colors[1], radius: 70, count: 18, delay: 0 },
+    { x: -160, y: 6, color: colors[1], glow: colors[0], radius: 58, count: 16, delay: 140 },
+    { x: 160, y: 6, color: colors[2], glow: colors[1], radius: 58, count: 16, delay: 260 },
+    { x: -70, y: 18, color: colors[1], glow: colors[0], radius: 46, count: 14, delay: 420 },
+    { x: 78, y: 18, color: colors[0], glow: colors[1], radius: 46, count: 14, delay: 520 }
   ].forEach(boom);
+}
+
+function fireworksFor(kind) {
+  if (!alertSettings.fireworks) return null;
+  if (alertSettings.fireworksOn.indexOf(kind) === -1) return null;
+  if (kind === "raid") return ["#e2ac2b", "#fff6d0", "#e07a9a"];
+  if (kind === "resub") return ["#fff6d0", "#e2ac2b", "#7eb6ff"];
+  if (kind === "gift") return ["#fff6d0", "#e2ac2b", "#d7a4ff"];
+  return ["#e2ac2b", "#fff6d0", "#49b7ef"];
 }
 
 let faceToken = 0;
@@ -366,14 +616,15 @@ function show(query) {
   card.dataset.kind = kind;
   card.dataset.platform = platform === "youtube" || platform === "twitch" ? platform : "";
   document.getElementById("kicker").textContent = labelFor(kind, card.dataset.platform);
-  document.getElementById("who").textContent = query.get("name") || "ANONYMOUS";
+  document.getElementById("who").textContent = displayName(query.get("name"));
   document.getElementById("mark").setAttribute("aria-label", card.dataset.platform === "youtube" ? "YouTube" : "Twitch");
   const detail = detailFor(kind, query);
   const detailEl = document.getElementById("detail");
   detailEl.textContent = detail;
   detailEl.className = detail ? "detail on" : "detail";
   setFace(kind, query);
-  if (kind === "raid") launchRaid();
+  const colors = fireworksFor(kind);
+  if (colors) launchFireworks(colors);
   else fireworks.replaceChildren();
   card.classList.remove("show", "leave");
   void card.offsetWidth;
@@ -382,14 +633,22 @@ function show(query) {
   window.setTimeout(function () {
     card.classList.remove("show");
     card.classList.add("leave");
-  }, 3600);
+  }, alertSettings.enterMs + alertSettings.holdMs);
 }
 
+if (overlay) document.body.classList.add("overlay");
+
 if (demo) {
-  document.body.classList.add("demo");
-  fitDemo();
-  window.addEventListener("resize", fitDemo);
+  if (!overlay) {
+    document.body.classList.add("demo");
+    fitDemo();
+    window.addEventListener("resize", fitDemo);
+  }
   let index = 0;
+  const cycleMs = Math.max(
+    alertSettings.enterMs + alertSettings.holdMs + alertSettings.exitMs + 400,
+    4600
+  );
   const run = function () {
     const item = DEMOS[index % DEMOS.length];
     index += 1;
@@ -398,8 +657,8 @@ if (demo) {
     show(query);
   };
   run();
-  window.setInterval(run, 4600);
-} else {
+  window.setInterval(run, cycleMs);
+} else if (params.get("type")) {
   show(params);
 }
 </script>

@@ -528,6 +528,8 @@ def load_config(path=None):
         os.path.isfile(bundle_config.CONFIG_PATH) or os.path.isfile(bundle_config.EXAMPLE_PATH)
     ):
         data = bundle_config.load()
+        daybook.apply_perks_config(data.get("perks"))
+        daybook.apply_credits_config(data.get("credits"))
         youtube_key = data["youtubeApiKey"]
         if youtube_key and not data["youtubeChannelId"]:
             log("YouTube API key is set without youtubeChannelId. That side is off.")
@@ -546,6 +548,7 @@ def load_config(path=None):
             "twitchClientId": _twitch_auth(data)[0],
             "twitchAccessToken": _twitch_auth(data)[1],
             "rewards": reward_settings(data, _read_reward_file()),
+            "perks": data.get("perks"),
         }
     path = path or DEFAULT_CONFIG
     if not os.path.isfile(path):
@@ -587,6 +590,8 @@ def load_config(path=None):
     elif youtube_id and not youtube_key:
         log("YouTube API key is blank. Chat uses the website feed only.")
 
+    daybook.apply_perks_config(None)
+    daybook.apply_credits_config(None)
     return {
         "host": host,
         "port": port,

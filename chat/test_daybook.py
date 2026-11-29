@@ -9,6 +9,8 @@ import twitch_vip
 
 class DaybookTests(unittest.TestCase):
     def setUp(self):
+        daybook.apply_perks_config(None)
+        daybook.apply_credits_config(None)
         self.tmp = tempfile.TemporaryDirectory()
         self.book = daybook.Daybook(self.tmp.name)
         self.book.arm(True)
@@ -21,6 +23,8 @@ class DaybookTests(unittest.TestCase):
         daybook.utc_now = self._next_time
 
     def tearDown(self):
+        daybook.apply_perks_config(None)
+        daybook.apply_credits_config(None)
         self.tmp.cleanup()
 
     def _next_time(self):
@@ -582,6 +586,60 @@ class DaybookTests(unittest.TestCase):
         self.assertIn("@Moss holds the background effect with 2 gifts. Gift more than that to take it.", stranger)
         self.assertIn("@Nia holds the soundboard with 2 comments. Comment more than that to take it.", stranger)
         self.assertNotIn("still open", stranger)
+
+    def test_perks_can_be_disabled_or_renamed(self):
+        daybook.apply_perks_config({"enabled": False, "titles": {}, "lines": {}})
+        self.book.add_bits("ada", "Ada", 100)
+        self.assertEqual(self.book.pop_rewards(), [])
+        self.assertEqual(
+            self.book.perk_message("twitch", "ada", "Ada"),
+            "Perks are turned off on this channel.",
+        )
+        daybook.apply_perks_config({
+            "enabled": True,
+            "titles": {
+                "bits": "Golden Badge",
+                "donations": "",
+                "gifts": "Background effect",
+                "chat": "Soundboard",
+            },
+            "lines": {
+                "bits": "Golden Badge: wear it proud.",
+                "donations": "",
+                "gifts": "Background effect.",
+                "chat": "Soundboard.",
+            },
+        })
+        self.book.add_bits("ben", "Ben", 200)
+        notice = self.book.pop_rewards()[0]
+        self.assertEqual(notice["reward"], "Golden Badge")
+        self.book.add_donation("Juniper", "$5.00")
+        self.assertEqual(self.book.pop_rewards(), [])
+        held = self.book.perk_message("twitch", "ben", "Ben")
+        self.assertIn("Golden Badge: wear it proud.", held)
+
+    def test_reward_alerts_use_credits_card_titles(self):
+        daybook.apply_credits_config({
+            "cards": {
+                "bits": {"enabled": True, "title": "Top Cheerers"},
+                "donations": {"enabled": False, "title": "Biggest donation of the day"},
+            }
+        })
+        daybook.apply_perks_config({
+            "enabled": True,
+            "titles": {
+                "bits": "VIP for the day",
+                "donations": "Voice changer",
+                "gifts": "Background effect",
+                "chat": "Soundboard",
+            },
+            "lines": {},
+        })
+        self.book.add_bits("ada", "Ada", 100)
+        notice = self.book.pop_rewards()[0]
+        self.assertEqual(notice["category"], "Top Cheerers")
+        self.book.add_donation("Juniper", "$20.00")
+        self.assertEqual(self.book.pop_rewards(), [])
 
     def test_a_refused_command_names_the_owner(self):
         self.assertEqual(

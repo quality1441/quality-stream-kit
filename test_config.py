@@ -55,6 +55,160 @@ class ThemeConfigTest(unittest.TestCase):
         self.assertEqual(theme["nowPlaying"], "glow")
         self.assertEqual(theme["moteCount"], 80)
 
+    def test_perks_defaults_and_disable(self):
+        perks = bundle_config.normalize({})["perks"]
+        self.assertTrue(perks["enabled"])
+        self.assertEqual(perks["titles"]["bits"], "VIP for the day")
+        self.assertIn("!chipmunk", perks["lines"]["donations"])
+        off = bundle_config.normalize({"perks": {"enabled": False, "bits": "Custom VIP"}})["perks"]
+        self.assertFalse(off["enabled"])
+        self.assertEqual(off["titles"]["bits"], "Custom VIP")
+        blank = bundle_config.normalize({
+            "perks": {"titles": {"donations": ""}, "lines": {"donations": ""}}
+        })["perks"]
+        self.assertEqual(blank["titles"]["donations"], "")
+        self.assertEqual(blank["lines"]["donations"], "")
+
+    def test_chat_on_screen_time(self):
+        cfg = bundle_config.normalize({})
+        self.assertEqual(cfg["messageLife"], 30)
+        self.assertEqual(cfg["messageFade"], 0.8)
+        custom = bundle_config.normalize({"messageLife": 12.5, "messageFade": 0.25})
+        self.assertEqual(custom["messageLife"], 12.5)
+        self.assertEqual(custom["messageFade"], 0.25)
+        clamped = bundle_config.normalize({"messageLife": 9999, "messageFade": 0})
+        self.assertEqual(clamped["messageLife"], 600)
+        self.assertEqual(clamped["messageFade"], 0.05)
+
+    def test_streamer_bot_defaults(self):
+        bot = bundle_config.normalize({})["streamerBot"]
+        self.assertFalse(bot["confirmed"])
+        self.assertEqual(bot["alertScene"], "Just Chatting")
+        self.assertEqual(bot["alertSource"], "Alerts")
+        custom = bundle_config.normalize({
+            "streamerBot": {
+                "confirmed": True,
+                "alertScene": "[NS] Alerts",
+                "alertSource": "Alerts-BrowserSource",
+            }
+        })["streamerBot"]
+        self.assertTrue(custom["confirmed"])
+        self.assertEqual(custom["alertScene"], "[NS] Alerts")
+        self.assertEqual(custom["alertSource"], "Alerts-BrowserSource")
+
+    def test_alerts_layout_titles_and_fireworks(self):
+        alerts = bundle_config.normalize({})["alerts"]
+        self.assertEqual(alerts["x"], 1010)
+        self.assertEqual(alerts["holdMs"], 3600)
+        self.assertEqual(alerts["enter"], "pop")
+        self.assertEqual(alerts["exit"], "fade")
+        self.assertEqual(alerts["enterMs"], 420)
+        self.assertTrue(alerts["fireworks"])
+        self.assertEqual(alerts["fireworksOn"], ["raid", "resub", "gift"])
+        self.assertEqual(alerts["titles"]["follow"], "NEW FOLLOWER")
+        custom = bundle_config.normalize({
+            "alerts": {
+                "x": 100,
+                "y": 50,
+                "width": 600,
+                "height": 140,
+                "holdMs": 5000,
+                "enter": "bounce",
+                "exit": "slideLeft",
+                "enterMs": 600,
+                "exitMs": 450,
+                "fireworks": False,
+                "fireworksOn": ["cheer", "raid", "raid"],
+                "titles": {"follow": "HELLO", "cheer": "CHEERS"},
+            }
+        })["alerts"]
+        self.assertEqual(custom["x"], 100)
+        self.assertEqual(custom["width"], 600)
+        self.assertEqual(custom["enter"], "bounce")
+        self.assertEqual(custom["exit"], "slideLeft")
+        self.assertEqual(custom["enterMs"], 600)
+        self.assertFalse(custom["fireworks"])
+        self.assertEqual(custom["fireworksOn"], ["cheer", "raid"])
+        self.assertEqual(custom["titles"]["follow"], "HELLO")
+        self.assertEqual(custom["titles"]["cheer"], "CHEERS")
+        self.assertEqual(custom["titles"]["raid"], "RAID")
+        alias = bundle_config.normalize({"alerts": {"enter": "scale", "exit": "slide"}})["alerts"]
+        self.assertEqual(alias["enter"], "pop")
+        self.assertEqual(alias["exit"], "slideUp")
+
+    def test_reward_alerts_layout_and_fireworks(self):
+        reward = bundle_config.normalize({})["rewardAlerts"]
+        self.assertEqual(reward["width"], 680)
+        self.assertEqual(reward["height"], 220)
+        self.assertEqual(reward["holdMs"], 4000)
+        self.assertEqual(reward["enter"], "drop")
+        self.assertEqual(reward["exit"], "fall")
+        self.assertEqual(reward["enterMs"], 1100)
+        self.assertEqual(reward["exitMs"], 900)
+        self.assertTrue(reward["fireworks"])
+        self.assertEqual(reward["fireworksOn"], ["bits", "donations", "gifts", "chat"])
+        self.assertEqual(reward["titles"]["bits"], "Most Bits Today")
+        custom = bundle_config.normalize({
+            "rewardAlerts": {
+                "x": 100,
+                "y": 200,
+                "width": 500,
+                "height": 260,
+                "enter": "slideDown",
+                "exit": "fade",
+                "enterMs": 800,
+                "exitMs": 700,
+                "holdMs": 2500,
+                "fireworks": False,
+                "fireworksOn": ["bits", "gifts"],
+                "awardPrefix": "Got ",
+                "awardPerkSuffix": "!",
+                "titles": {"bits": "Cheer King"},
+            }
+        })["rewardAlerts"]
+        self.assertEqual(custom["x"], 100)
+        self.assertEqual(custom["width"], 500)
+        self.assertEqual(custom["height"], 260)
+        self.assertEqual(custom["enter"], "slideDown")
+        self.assertEqual(custom["exit"], "fade")
+        self.assertEqual(custom["enterMs"], 800)
+        self.assertEqual(custom["dropMs"], 800)
+        self.assertFalse(custom["fireworks"])
+        self.assertEqual(custom["fireworksOn"], ["bits", "gifts"])
+        self.assertEqual(custom["awardPrefix"], "Got ")
+        self.assertEqual(custom["titles"]["bits"], "Cheer King")
+        self.assertEqual(custom["titles"]["chat"], "Most Comments Today")
+        legacy = bundle_config.normalize({
+            "rewardAlerts": {"dropMs": 650, "fallMs": 500}
+        })["rewardAlerts"]
+        self.assertEqual(legacy["enterMs"], 650)
+        self.assertEqual(legacy["exitMs"], 500)
+
+    def test_credits_cards_and_signoff(self):
+        credits = bundle_config.normalize({})["credits"]
+        self.assertTrue(credits["cards"]["bits"]["enabled"])
+        self.assertEqual(credits["cards"]["bits"]["title"], "Most Bits Today")
+        self.assertEqual(credits["thanks"], "THANK YOU FOR WATCHING!")
+        custom = bundle_config.normalize({
+            "credits": {
+                "cards": {
+                    "bits": {"enabled": False, "title": "Top Cheerers"},
+                    "moments": False,
+                    "emoji": "Emoji party",
+                },
+                "thanks": "THANKS FOR HANGING OUT",
+                "soon": "Back soon",
+                "empty": "Quiet day.",
+            }
+        })["credits"]
+        self.assertFalse(custom["cards"]["bits"]["enabled"])
+        self.assertEqual(custom["cards"]["bits"]["title"], "Top Cheerers")
+        self.assertFalse(custom["cards"]["moments"]["enabled"])
+        self.assertEqual(custom["cards"]["emoji"]["title"], "Emoji party")
+        self.assertEqual(custom["thanks"], "THANKS FOR HANGING OUT")
+        self.assertEqual(custom["soon"], "Back soon")
+        self.assertEqual(custom["empty"], "Quiet day.")
+
 
 if __name__ == "__main__":
     unittest.main()

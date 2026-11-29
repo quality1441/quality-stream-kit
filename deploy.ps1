@@ -60,4 +60,4 @@ if ($python) {
   Write-Host "Python was not on PATH, so config.js was copied as-is."
 }
 
-Write-Host "In OBS, Tools, Scripts, add $Destination\qaulity_obs.py"
+Write-Host "Next: config GUI OBS section, or Tools, Scripts, add $Destination\qaulity_obs.py"
