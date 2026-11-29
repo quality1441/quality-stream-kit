@@ -4,6 +4,8 @@ A local stream kit for OBS with starter scenes, combined Twitch and YouTube chat
 
 [Discord](https://qaulity.s.gy/github) · [Patreon](https://www.patreon.com/cw/Qaulity)
 
+![Config editor, layout scenes, and overlays](docs/demo.gif)
+
 The pages listen on `127.0.0.1` only. They are not a public site.
 
 ## Setup
