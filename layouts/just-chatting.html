@@ -5,19 +5,24 @@
 <title>QAULITY tv just chatting</title>
 <link rel="stylesheet" href="frame.css">
 </head>
-<body>
+<body data-layout="justChatting">
 <div class="stage">
   <div class="glow" aria-hidden="true"><i class="glow-a"></i><i class="glow-b"></i><i class="glow-c"></i></div>
   <div class="fx fx-motes" id="motes"></div>
   <div class="fx fx-orbs" id="orbs"></div>
+  <div class="jc-mark" aria-hidden="true">
+    <div class="shape-field" id="shapes"></div>
+  </div>
   <div class="game-well"><span>GAME</span></div>
   <aside class="chat-column" aria-label="Chat">
     <div class="chat-head">CHAT</div>
     <div class="chat-rule"></div>
   </aside>
+  <div class="floater-field" id="floaters" aria-hidden="true"></div>
 </div>
 <script src="../config.js"></script>
 <script src="theme.js"></script>
 <script src="effects.js"></script>
+<script src="shapes.js"></script>
 </body>
 </html>

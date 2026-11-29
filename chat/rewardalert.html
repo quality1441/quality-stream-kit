@@ -129,13 +129,25 @@ function applyRewardMotion(cfg) {
   stage.dataset.exit = cfg.exit;
 }
 
+const params = new URLSearchParams(location.search);
+const demo = params.get("demo") === "1";
+const overlay = params.get("overlay") === "1";
+
+function perksAreOn() {
+  const flag = params.get("perks");
+  if (flag === "0" || flag === "false") return false;
+  if (flag === "1" || flag === "true") return true;
+  const perks = (window.QAULITY_CONFIG && window.QAULITY_CONFIG.perks) || {};
+  return perks.enabled !== false;
+}
+
 function seatCopy() {
   const cfg = rewardSettings;
   const perks = (window.QAULITY_CONFIG && window.QAULITY_CONFIG.perks) || {};
   const credits = (window.QAULITY_CONFIG && window.QAULITY_CONFIG.credits) || {};
   const perkTitles = perks.titles || {};
   const cards = credits.cards || {};
-  const perksOn = perks.enabled !== false;
+  const perksOn = perksAreOn();
   const seats = {};
   ["bits", "donations", "gifts", "chat"].forEach(function (key) {
     const creditCard = cards[key] || {};
@@ -158,9 +170,6 @@ const kickerEl = document.getElementById("kicker");
 const nameEl = document.getElementById("name");
 const platformEl = document.getElementById("platform");
 const awardEl = document.getElementById("award");
-const params = new URLSearchParams(location.search);
-const demo = params.get("demo") === "1";
-const overlay = params.get("overlay") === "1";
 const rewardSettings = rewardAlertsConfig();
 if (params.get("enter")) rewardSettings.enter = pickMotion(params.get("enter"), ENTER_STYLES, rewardSettings.enter);
 if (params.get("exit")) rewardSettings.exit = pickMotion(params.get("exit"), EXIT_STYLES, rewardSettings.exit);
@@ -288,18 +297,33 @@ function playSeat() {
 }
 
 function show(item) {
-  showing = true;
-  playSeat();
   const seats = seatCopy();
   const seat = seats[item.key] || {};
+  if (!perksAreOn() || (item.key && seat.enabled === false)) {
+    clearTimers();
+    showing = false;
+    awardEl.textContent = "";
+    awardEl.hidden = true;
+    if (!demo) stage.hidden = true;
+    later(pump, 0);
+    return;
+  }
+  showing = true;
+  playSeat();
   kickerEl.textContent = seat.category || item.category;
   nameEl.textContent = item.name;
   platformEl.textContent = "";
   platformEl.dataset.platform = item.platform;
   platformEl.setAttribute("aria-label", PLATFORMS[item.platform] || item.platform);
-  const command = seat.command || item.command;
+  const command = String(seat.command || item.command || "").trim();
   const bare = item.key === "bits" || !item.list;
-  awardEl.textContent = rewardSettings.awardPrefix + command + (bare ? "" : rewardSettings.awardPerkSuffix);
+  if (!command) {
+    awardEl.textContent = "";
+    awardEl.hidden = true;
+  } else {
+    awardEl.hidden = false;
+    awardEl.textContent = rewardSettings.awardPrefix + command + (bare ? "" : rewardSettings.awardPerkSuffix);
+  }
   card.dataset.key = item.key || "";
   clearTimers();
   fireworks.classList.remove("launch");
@@ -352,18 +376,24 @@ function pump() {
 }
 
 function enqueue(item) {
+  if (!perksAreOn()) return;
   const name = String(item.name || "").trim();
   const platform = String(item.platform || "");
   const category = String(item.category || "").trim();
   const command = String(item.command || "").trim();
+  const key = String(item.key || "");
   if (!name || !category || !command || !PLATFORMS[platform]) return;
+  if (key) {
+    const seat = seatCopy()[key];
+    if (!seat || !seat.enabled) return;
+  }
   queue.push({
     name: name,
     platform: platform,
     category: category,
     command: command,
     list: String(item.list || "").trim(),
-    key: String(item.key || "")
+    key: key
   });
   pump();
 }
@@ -387,7 +417,7 @@ if (demo) {
   const seats = seatCopy();
   const seat = seats[onceKey] || {};
   const oncePlatform = String(params.get("platform") || "twitch").trim().toLowerCase();
-  if (PLATFORMS[oncePlatform]) {
+  if (PLATFORMS[oncePlatform] && seat.enabled) {
     show({
       name: String(params.get("name") || "Viewer").trim() || "Viewer",
       platform: oncePlatform,

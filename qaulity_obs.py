@@ -28,7 +28,7 @@ def script_description():
         "Alerts are http://127.0.0.1:8766/alert.html. "
         "Credits are http://127.0.0.1:8765/endscreen.html. "
         "Ports follow config.json when you have one. "
-        "Create starter scenes adds the four scenes only when those names are missing."
+        "Create starter scenes adds the layout scenes and Alerts Scene only when those names are missing."
     )
 
 

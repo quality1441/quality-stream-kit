@@ -23,17 +23,18 @@ CHAT_X = 2004.0
 CHAT_Y = 120.0
 CHAT_W = 492
 CHAT_H = 1248
-ALERT_W = 540
-ALERT_H = 120
-ALERT_X = 1010.0
-ALERT_Y = 180.0
+ALERT_SCENE = "Alerts Scene"
+ALERT_SOURCE = "Alerts"
+MUSIC_SOURCE = "Now Playing"
+# OBS_ALIGN_LEFT | OBS_ALIGN_BOTTOM (bottom-left of the bar at canvas bottom).
+MUSIC_ALIGN = 9
 CSS = "body { background-color: rgba(0, 0, 0, 0); margin: 0; overflow: hidden; }"
 
 SCENES = (
-    ("Just Chatting", "just-chatting.html", "Just Chatting layout"),
-    ("Be Right Back", "brb.html", "Be Right Back layout"),
-    ("Starting Soon", "starting-soon.html", "Starting Soon layout"),
-    ("Stream Ending", "stream-ending.html", "Stream Ending layout"),
+    ("Just Chatting", "just-chatting.html", "Just Chatting layout", "justChatting"),
+    ("Be Right Back", "brb.html", "Be Right Back layout", "brb"),
+    ("Starting Soon", "starting-soon.html", "Starting Soon layout", "startingSoon"),
+    ("Stream Ending", "stream-ending.html", "Stream Ending layout", "streamEnding"),
 )
 
 OLD_PACK_SCRIPTS = ("chat_obs.py", "alerts_obs.py", "music_obs.py")
@@ -281,16 +282,7 @@ def register_script(root: str, deploy: dict[str, Any] | None = None) -> dict[str
     }
 
 
-def _alert_box_from_config(cfg: dict[str, Any]) -> tuple[int, int, float, float]:
-    alerts = cfg.get("alerts") if isinstance(cfg.get("alerts"), dict) else {}
-    width = int(alerts.get("width") or ALERT_W)
-    height = int(alerts.get("height") or ALERT_H)
-    x = float(alerts.get("x") if alerts.get("x") is not None else ALERT_X)
-    y = float(alerts.get("y") if alerts.get("y") is not None else ALERT_Y)
-    return width, height, x, y
-
-
-def _ports_from_config(cfg: dict[str, Any]) -> tuple[int, int]:
+def _ports_from_config(cfg: dict[str, Any]) -> tuple[int, int, int]:
     ports = cfg.get("ports") if isinstance(cfg.get("ports"), dict) else {}
     try:
         chat = int(ports.get("chat") or 8765)
@@ -300,7 +292,11 @@ def _ports_from_config(cfg: dict[str, Any]) -> tuple[int, int]:
         alerts = int(ports.get("alerts") or 8766)
     except (TypeError, ValueError):
         alerts = 8766
-    return chat, alerts
+    try:
+        music = int(ports.get("music") or 8767)
+    except (TypeError, ValueError):
+        music = 8767
+    return chat, alerts, music
 
 
 class _ObsWs:
@@ -493,8 +489,18 @@ def _ensure_browser(
     scene_name: str,
     input_name: str,
     settings: dict[str, Any],
+    update_existing: bool = False,
 ) -> None:
     if input_name in existing:
+        if update_existing:
+            client.call(
+                "SetInputSettings",
+                {
+                    "inputName": input_name,
+                    "inputSettings": settings,
+                    "overlay": True,
+                },
+            )
         return
     client.call(
         "CreateInput",
@@ -507,6 +513,68 @@ def _ensure_browser(
         },
     )
     existing.add(input_name)
+
+
+def _alerts_browser_settings(alert_port: int) -> dict[str, Any]:
+    # Full canvas so fireworks can bloom around the card (card size is CSS from config).
+    return {
+        "is_local_file": False,
+        "url": "http://127.0.0.1:%s/alert.html" % alert_port,
+        "width": int(BASE_W),
+        "height": int(BASE_H),
+        "shutdown": False,
+        "restart_when_active": False,
+        "webpage_control_level": 0,
+        "css": CSS,
+    }
+
+
+def _place_alerts_fullscreen(
+    client: _ObsWs,
+    *,
+    scene_name: str,
+    scale_x: float,
+    scale_y: float,
+) -> None:
+    _ensure_scene_item(
+        client,
+        scene_name=scene_name,
+        source_name=ALERT_SOURCE,
+        x=0,
+        y=0,
+        scale_x=scale_x,
+        scale_y=scale_y,
+    )
+
+
+def _sync_alerts_fullscreen(
+    client: _ObsWs,
+    *,
+    alert_port: int,
+    scale_x: float,
+    scale_y: float,
+) -> None:
+    """Resize existing Alerts to full canvas and pin scene items at 0,0."""
+    inputs = _input_names(client)
+    if ALERT_SOURCE not in inputs:
+        return
+    client.call(
+        "SetInputSettings",
+        {
+            "inputName": ALERT_SOURCE,
+            "inputSettings": _alerts_browser_settings(alert_port),
+            "overlay": True,
+        },
+    )
+    for scene_name in sorted(_scene_names(client)):
+        if _scene_item_id(client, scene_name, ALERT_SOURCE) is None:
+            continue
+        _place_alerts_fullscreen(
+            client,
+            scene_name=scene_name,
+            scale_x=scale_x,
+            scale_y=scale_y,
+        )
 
 
 def _scene_item_id(client: _ObsWs, scene_name: str, source_name: str) -> int | None:
@@ -529,6 +597,7 @@ def _ensure_scene_item(
     y: float,
     scale_x: float,
     scale_y: float,
+    alignment: int | None = None,
 ) -> None:
     item_id = _scene_item_id(client, scene_name, source_name)
     if item_id is None:
@@ -544,17 +613,20 @@ def _ensure_scene_item(
             item_id = int(created.get("sceneItemId"))
         except (TypeError, ValueError) as exc:
             raise ObsSetupError("Could not add %s to %s" % (source_name, scene_name)) from exc
+    transform: dict[str, Any] = {
+        "positionX": float(x),
+        "positionY": float(y),
+        "scaleX": float(scale_x),
+        "scaleY": float(scale_y),
+    }
+    if alignment is not None:
+        transform["alignment"] = int(alignment)
     client.call(
         "SetSceneItemTransform",
         {
             "sceneName": scene_name,
             "sceneItemId": item_id,
-            "sceneItemTransform": {
-                "positionX": float(x),
-                "positionY": float(y),
-                "scaleX": float(scale_x),
-                "scaleY": float(scale_y),
-            },
+            "sceneItemTransform": transform,
         },
     )
 
@@ -567,8 +639,12 @@ def create_starter_scenes(
     data = deploy if deploy is not None else load_deploy_local(root)
     destination = deploy_destination(root, data)
     ws = websocket_settings(data)
-    chat_port, alert_port = _ports_from_config(cfg)
-    alert_w, alert_h, alert_x0, alert_y0 = _alert_box_from_config(cfg)
+    chat_port, alert_port, music_port = _ports_from_config(cfg)
+    scene_flags = cfg.get("scenes") if isinstance(cfg.get("scenes"), dict) else {}
+    chat_enabled = cfg.get("chatEnabled") is not False
+    music_enabled = cfg.get("musicEnabled") is not False
+    layout_chat = cfg.get("layoutChat") if isinstance(cfg.get("layoutChat"), dict) else {}
+    layout_music = cfg.get("layoutMusic") if isinstance(cfg.get("layoutMusic"), dict) else {}
 
     client = _ObsWs(ws["host"], ws["port"], ws["password"])
     created: list[str] = []
@@ -585,11 +661,15 @@ def create_starter_scenes(
             canvas_w, canvas_h = BASE_W, BASE_H
         scale_x = canvas_w / BASE_W
         scale_y = canvas_h / BASE_H
+        music_h = max(32, int(round(42 * canvas_h / 1440.0)))
 
         scenes = _scene_names(client)
         inputs = _input_names(client)
 
-        for scene_name, filename, layout_name in SCENES:
+        for scene_name, filename, layout_name, scene_key in SCENES:
+            if scene_flags.get(scene_key, True) is False:
+                skipped.append(scene_name)
+                continue
             if scene_name in scenes:
                 skipped.append(scene_name)
                 continue
@@ -626,70 +706,80 @@ def create_starter_scenes(
                 scale_y=scale_y,
             )
 
-            _ensure_browser(
-                client,
-                existing=inputs,
-                scene_name=scene_name,
-                input_name="Chat",
-                settings={
-                    "is_local_file": False,
-                    "url": "http://127.0.0.1:%s/chat.html" % chat_port,
-                    "width": CHAT_W,
-                    "height": CHAT_H,
-                    "shutdown": False,
-                    "restart_when_active": False,
-                    "webpage_control_level": 2,
-                    "css": CSS,
-                },
+            show_chat = (
+                chat_enabled and layout_chat.get(scene_key, True) is not False
             )
-            _ensure_scene_item(
-                client,
-                scene_name=scene_name,
-                source_name="Chat",
-                x=CHAT_X * scale_x,
-                y=CHAT_Y * scale_y,
-                scale_x=scale_x,
-                scale_y=scale_y,
-            )
+            if show_chat:
+                _ensure_browser(
+                    client,
+                    existing=inputs,
+                    scene_name=scene_name,
+                    input_name="Chat",
+                    settings={
+                        "is_local_file": False,
+                        "url": "http://127.0.0.1:%s/chat.html" % chat_port,
+                        "width": CHAT_W,
+                        "height": CHAT_H,
+                        "shutdown": False,
+                        "restart_when_active": False,
+                        "webpage_control_level": 2,
+                        "css": CSS,
+                    },
+                )
+                _ensure_scene_item(
+                    client,
+                    scene_name=scene_name,
+                    source_name="Chat",
+                    x=CHAT_X * scale_x,
+                    y=CHAT_Y * scale_y,
+                    scale_x=scale_x,
+                    scale_y=scale_y,
+                )
 
             _ensure_browser(
                 client,
                 existing=inputs,
                 scene_name=scene_name,
-                input_name="Alerts",
-                settings={
-                    "is_local_file": False,
-                    "url": "http://127.0.0.1:%s/alert.html" % alert_port,
-                    "width": alert_w,
-                    "height": alert_h,
-                    "shutdown": False,
-                    "restart_when_active": False,
-                    "webpage_control_level": 0,
-                    "css": CSS,
-                },
+                input_name=ALERT_SOURCE,
+                settings=_alerts_browser_settings(alert_port),
+                update_existing=True,
             )
-            if canvas_h > canvas_w:
-                fit = canvas_w / BASE_W
-                alert_x = (canvas_w - alert_w * fit) / 2
-                alert_y = canvas_h * 0.08
-                _ensure_scene_item(
+            _place_alerts_fullscreen(
+                client,
+                scene_name=scene_name,
+                scale_x=scale_x,
+                scale_y=scale_y,
+            )
+
+            show_music = (
+                music_enabled and layout_music.get(scene_key, True) is not False
+            )
+            if show_music:
+                _ensure_browser(
                     client,
+                    existing=inputs,
                     scene_name=scene_name,
-                    source_name="Alerts",
-                    x=alert_x,
-                    y=alert_y,
-                    scale_x=fit,
-                    scale_y=fit,
+                    input_name=MUSIC_SOURCE,
+                    settings={
+                        "is_local_file": False,
+                        "url": "http://127.0.0.1:%s/now-playing.html" % music_port,
+                        "width": int(canvas_w),
+                        "height": music_h,
+                        "shutdown": False,
+                        "restart_when_active": False,
+                        "webpage_control_level": 2,
+                        "css": CSS,
+                    },
                 )
-            else:
                 _ensure_scene_item(
                     client,
                     scene_name=scene_name,
-                    source_name="Alerts",
-                    x=alert_x0 * scale_x,
-                    y=alert_y0 * scale_y,
-                    scale_x=scale_x,
-                    scale_y=scale_y,
+                    source_name=MUSIC_SOURCE,
+                    x=0,
+                    y=canvas_h,
+                    scale_x=1.0,
+                    scale_y=1.0,
+                    alignment=MUSIC_ALIGN,
                 )
 
             if scene_name == "Stream Ending":
@@ -720,6 +810,37 @@ def create_starter_scenes(
                 )
 
             created.append(scene_name)
+
+        if scene_flags.get("alertsScene", True) is False:
+            skipped.append(ALERT_SCENE)
+        elif ALERT_SCENE not in scenes:
+            client.call("CreateScene", {"sceneName": ALERT_SCENE})
+            scenes.add(ALERT_SCENE)
+            _ensure_browser(
+                client,
+                existing=inputs,
+                scene_name=ALERT_SCENE,
+                input_name=ALERT_SOURCE,
+                settings=_alerts_browser_settings(alert_port),
+                update_existing=True,
+            )
+            _place_alerts_fullscreen(
+                client,
+                scene_name=ALERT_SCENE,
+                scale_x=scale_x,
+                scale_y=scale_y,
+            )
+            created.append(ALERT_SCENE)
+        else:
+            skipped.append(ALERT_SCENE)
+
+        # Existing installs used a card-sized Alerts source, which clips fireworks.
+        _sync_alerts_fullscreen(
+            client,
+            alert_port=alert_port,
+            scale_x=scale_x,
+            scale_y=scale_y,
+        )
     finally:
         client.close()
 

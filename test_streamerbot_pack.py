@@ -41,7 +41,7 @@ class StreamerbotPackTest(unittest.TestCase):
     def test_build_pack_uses_config(self):
         cfg = bundle_config.normalize({
             "streamerBot": {
-                "alertScene": "Just Chatting",
+                "alertScene": "Alerts Scene",
                 "alertSource": "Alerts",
             },
             "ports": {"alerts": 8766},
@@ -58,7 +58,7 @@ class StreamerbotPackTest(unittest.TestCase):
         follow = next(item for item in actions if item["name"] == "Twitch Follow")
         self.assertEqual(follow["group"], "Quality Stream Kit")
         self.assertEqual(follow["triggers"][0]["type"], 101)
-        self.assertEqual(follow["subActions"][0]["sceneName"], "Just Chatting")
+        self.assertEqual(follow["subActions"][0]["sceneName"], "Alerts Scene")
         self.assertEqual(follow["subActions"][0]["sourceName"], "Alerts")
         self.assertIn("type=follow", follow["subActions"][0]["url"])
         self.assertEqual(follow["subActions"][1]["value"], "4400")

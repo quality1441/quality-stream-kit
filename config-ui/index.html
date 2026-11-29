@@ -15,415 +15,653 @@
     </div>
     <div class="top-actions">
       <span id="status" class="status" role="status"></span>
-      <button type="button" id="btn-reset" class="btn ghost">Reset to example</button>
-      <button type="button" id="btn-save" class="btn primary">Save</button>
     </div>
   </header>
 
   <div class="workspace">
     <form id="config-form" class="panel form" autocomplete="off">
-      <nav class="sections" aria-label="Config sections">
-        <button type="button" class="sec active" data-sec="channel">Channel</button>
-        <button type="button" class="sec" data-sec="connections">Connections</button>
-        <button type="button" class="sec" data-sec="obs">OBS</button>
-        <button type="button" class="sec" data-sec="streamerBot">Streamer.bot</button>
-        <button type="button" class="sec" data-sec="ports">Ports &amp; music</button>
-        <button type="button" class="sec" data-sec="chat">Chat</button>
-        <button type="button" class="sec" data-sec="theme">Theme</button>
-        <button type="button" class="sec" data-sec="alerts">Alerts</button>
-        <button type="button" class="sec" data-sec="rewardAlerts">Reward alerts</button>
-        <button type="button" class="sec" data-sec="perks">Perks</button>
-        <button type="button" class="sec" data-sec="credits">Credits</button>
-      </nav>
+      <div class="form-chrome">
+        <nav class="sections" aria-label="Config sections">
+          <button type="button" class="sec active" data-sec="brand">Brand</button>
+          <button type="button" class="sec" data-sec="look">Look</button>
+          <button type="button" class="sec" data-sec="scenes">Scenes</button>
+          <button type="button" class="sec" data-sec="chat">Chat</button>
+          <button type="button" class="sec" data-sec="alerts">Alerts</button>
+          <button type="button" class="sec" data-sec="ending">End of stream</button>
+          <button type="button" class="sec" data-sec="setup">Setup</button>
+        </nav>
+        <nav id="section-nav" class="section-nav" aria-label="Settings in this tab"></nav>
+      </div>
 
-      <section class="block" data-block="channel">
-        <h2>Channel</h2>
-        <label>Channel name <input name="channelName" type="text" required placeholder="QAULITY"></label>
-        <label>Channel mark <input name="channelMark" type="text" placeholder="tv"></label>
-        <label>Tagline <span class="hint">one word per line</span>
-          <textarea name="tagline" rows="3" spellcheck="false" placeholder="MODS&#10;STREAMS&#10;VIDEOS"></textarea>
-        </label>
+      <div class="form-scroll">
+      <section class="block" data-block="brand">
+        <p class="sec-help">Name, mark, status line, and tagline on Be Right Back, Starting Soon, and Stream Ending.</p>
+        <details class="field-group" open>
+          <summary>Identity</summary>
+          <div class="field-group-body">
+            <div class="field-grid">
+              <label>Channel name <input name="channelName" type="text" required placeholder="QAULITY"></label>
+              <label>Channel mark <input name="channelMark" type="text" placeholder="tv"></label>
+              <label class="span-2 check" title="Pull lockup text colors from the Look palette (name, mark, scene name, tagline). Custom brand colors stay saved but are ignored while this is on.">
+                <input name="theme.useThemeColors" type="checkbox"> Use theme colors
+              </label>
+              <label title="Color for the large channel name on Be Right Back, Starting Soon, and Stream Ending." data-brand-color>
+                Channel name color
+                <span class="color-field">
+                  <input type="color" data-color-for="theme.nameColor" data-color-fallback="#ffffff" aria-label="Channel name color picker" value="#ffffff">
+                  <input name="theme.nameColor" type="text" spellcheck="false" placeholder="#ffffff">
+                </span>
+              </label>
+              <label title="Color for the mark next to the name (for example tv)." data-brand-color>
+                Mark color
+                <span class="color-field">
+                  <input type="color" data-color-for="theme.markColor" data-color-fallback="#ffffff" aria-label="Mark color picker" value="#ffffff">
+                  <input name="theme.markColor" type="text" spellcheck="false" placeholder="#ffffff">
+                </span>
+              </label>
+              <label title="Color for Be Right Back, Starting Soon, and Stream Ending under the channel name." data-brand-color>
+                Scene name color
+                <span class="color-field">
+                  <input type="color" data-color-for="theme.sceneNameColor" data-color-fallback="#ffffff" aria-label="Scene name color picker" value="#ffffff">
+                  <input name="theme.sceneNameColor" type="text" spellcheck="false" placeholder="#ffffff">
+                </span>
+              </label>
+              <label title="Color for the tagline under the lockup (and the dots between words)." data-brand-color>
+                Tagline color
+                <span class="color-field">
+                  <input type="color" data-color-for="theme.taglineColor" data-color-fallback="#ffffff" aria-label="Tagline color picker" value="#ffffff">
+                  <input name="theme.taglineColor" type="text" spellcheck="false" placeholder="#ffffff">
+                </span>
+              </label>
+              <label class="span-2">Tagline <span class="hint">one word per line</span>
+                <textarea name="tagline" rows="3" spellcheck="false" placeholder="MODS&#10;STREAMS&#10;VIDEOS"></textarea>
+              </label>
+            </div>
+          </div>
+        </details>
       </section>
 
-      <section class="block hidden" data-block="connections">
-        <h2>Connections</h2>
-        <label>Host
-          <select name="host">
-            <option value="127.0.0.1">127.0.0.1</option>
-            <option value="::1">::1</option>
-          </select>
-        </label>
-        <label>Twitch channel <span class="hint">login, no #</span>
-          <input name="twitchChannel" type="text" spellcheck="false" placeholder="your_login">
-        </label>
-        <label>YouTube channel ID <span class="hint">starts with UC; blank turns YouTube chat off</span>
-          <input name="youtubeChannelId" type="text" spellcheck="false" placeholder="UCxxxxxxxxxxxxxxxxxxxxxx">
-        </label>
-        <label>YouTube API key <span class="hint">optional backup</span>
-          <input name="youtubeApiKey" type="password" spellcheck="false" autocomplete="off" placeholder="AIzaSy… (optional)">
-        </label>
+      <section class="block hidden" data-block="look">
+        <p class="sec-help">Shared stage palette and motion for the layout scenes and Now Playing title.</p>
+        <details class="field-group" open>
+          <summary>Colors &amp; background</summary>
+          <div class="field-group-body">
+            <p class="field-hint">Pick up to 8 palette colors. The Color wheel motion toggle (under Motion) cycles through this list on stream.</p>
+            <div id="palette-list" class="palette-list" aria-label="Theme palette"></div>
+            <div class="palette-actions">
+              <button type="button" id="btn-palette-add" class="btn">Add color</button>
+            </div>
+            <textarea name="theme.colors" class="palette-store" rows="1" tabindex="-1" aria-hidden="true"></textarea>
+            <div class="field-grid">
+              <label title="Base stage color behind the layout scenes (under glow, orbs, motes, and shapes). Does not change chat, alerts, or Now Playing.">Background
+                <span class="color-field">
+                  <input type="color" data-color-for="theme.background" data-color-fallback="#07080a" aria-label="Background color picker" value="#07080a">
+                  <input name="theme.background" type="text" spellcheck="false" placeholder="#07080a">
+                </span>
+              </label>
+              <label title="How solid the stage background is. Lower values let OBS layers behind the browser source show through. 100 is fully opaque.">Background opacity
+                <input name="theme.backgroundOpacity" type="number" min="0" max="100" step="1" placeholder="100">
+              </label>
+            </div>
+          </div>
+        </details>
+        <details class="field-group">
+          <summary>Motion toggles</summary>
+          <div class="field-group-body">
+            <div class="checks">
+              <label class="check" title="Borders and shapes cycle through the color list. Off keeps the first color.">
+                <input name="theme.colorWheel" type="checkbox"> Color wheel
+              </label>
+              <label class="check" title="Broad soft color wash behind the layout frame.">
+                <input name="theme.glow" type="checkbox"> Glow wash
+              </label>
+              <label class="check" title="Large soft blurry circles in the background.">
+                <input name="theme.orbs" type="checkbox"> Orbs
+              </label>
+              <label class="check" title="Small drifting dots scattered across the scene.">
+                <input name="theme.motes" type="checkbox"> Motes
+              </label>
+              <label class="check" title="Rotate through shape sets over time. Off stays on the first set.">
+                <input name="theme.shapeCycle" type="checkbox"> Shape cycle
+              </label>
+              <label class="check" title="Each shape slowly spins. Off holds them still.">
+                <input name="theme.shapeSpin" type="checkbox"> Shape spin
+              </label>
+              <label class="check" title="Moving shapes bounce off each other and can split. Off, they pass through.">
+                <input name="theme.collision" type="checkbox"> Collision
+              </label>
+              <label class="check" title="When the screen gets crowded, clear the small pieces and send in one large shape. Off caps splits at 36.">
+                <input name="theme.collisionClear" type="checkbox"> Collision clear
+              </label>
+              <label class="check" title="Scatter orbs randomly. Off keeps the fixed placed layout.">
+                <input name="theme.orbRandom" type="checkbox"> Random orbs
+              </label>
+              <label class="check" title="Stack offset copies behind each shape for a pushed-out wireframe look. Mix with tilt and bevel.">
+                <input name="theme.shapeExtrude" type="checkbox"> Shape extrude
+              </label>
+              <label class="check" title="Tip the shape field in perspective so layers read as 3D space. Mix with extrude and bevel.">
+                <input name="theme.shapeTilt" type="checkbox"> Shape tilt
+              </label>
+              <label class="check" title="Soft highlight and shadow on edges for a beveled rim. Mix with extrude and tilt.">
+                <input name="theme.shapeBevel" type="checkbox"> Shape bevel
+              </label>
+            </div>
+          </div>
+        </details>
+        <details class="field-group">
+          <summary>Shapes</summary>
+          <div class="field-group-body">
+            <label>Shapes <span class="hint">pick any; empty turns shapes off</span>
+              <div class="shape-picks" id="shape-picks">
+                <label class="check" title="Include circle shapes in the scene motion.">
+                  <input type="checkbox" value="circle" data-shape> Circle
+                </label>
+                <label class="check" title="Include square shapes in the scene motion.">
+                  <input type="checkbox" value="square" data-shape> Square
+                </label>
+                <label class="check" title="Include triangle shapes in the scene motion.">
+                  <input type="checkbox" value="triangle" data-shape> Triangle
+                </label>
+                <label class="check" title="Include diamond (rhombus) shapes in the scene motion.">
+                  <input type="checkbox" value="diamond" data-shape> Diamond
+                </label>
+                <label class="check" title="Include pentagon shapes in the scene motion.">
+                  <input type="checkbox" value="pentagon" data-shape> Pentagon
+                </label>
+                <label class="check" title="Include hexagon shapes in the scene motion.">
+                  <input type="checkbox" value="hexagon" data-shape> Hexagon
+                </label>
+                <label class="check" title="Include five-point star shapes in the scene motion.">
+                  <input type="checkbox" value="star" data-shape> Star
+                </label>
+              </div>
+            </label>
+            <div class="row3">
+              <label title="How selected shapes take turns when Shape cycle is on.">Shape sequence
+                <select name="theme.shapeShow">
+                  <option value="individually">One kind at a time</option>
+                  <option value="together">All kinds together</option>
+                  <option value="both">Each kind, then all together</option>
+                </select>
+              </label>
+              <label title="Large shapes sit behind the name. Small shapes drift around the frame.">Shape layers
+                <select name="theme.shapeWhere">
+                  <option value="center">Large only (behind name)</option>
+                  <option value="float">Small only (drifting)</option>
+                  <option value="both">Large and small</option>
+                </select>
+              </label>
+              <label>Cycle seconds
+                <input name="theme.shapeCycleSeconds" type="number" min="2" max="120" step="1">
+              </label>
+            </div>
+          </div>
+        </details>
+        <details class="field-group">
+          <summary>Counts &amp; Now Playing</summary>
+          <div class="field-group-body">
+            <div class="row3">
+              <label>Orb count <input name="theme.orbCount" type="number" min="0" max="24"></label>
+              <label>Mote count <input name="theme.moteCount" type="number" min="0" max="80"></label>
+              <label title="How the Now Playing title uses your theme colors. With Color wheel on, the progress fill still cycles the palette. Turn on Now playing in the preview to compare.">Now playing title
+                <select name="theme.nowPlaying">
+                  <option value="letters">Letters walk colors</option>
+                  <option value="line">Whole line shifts</option>
+                  <option value="solid">Solid first color (fill still wheels)</option>
+                  <option value="pulse">Pulse (scale + brightness)</option>
+                </select>
+              </label>
+            </div>
+          </div>
+        </details>
       </section>
 
-      <section class="block hidden" data-block="obs">
-        <h2>OBS</h2>
-        <p class="sec-help">
-          Two separate actions. Scenes need OBS open. The script list can only be written while OBS is closed
-          (OBS overwrites that file on quit).
-        </p>
-        <ol class="setup-steps">
-          <li>Run <code>deploy.cmd</code> so the destination has <code>qaulity_obs.py</code>.</li>
-          <li>Enable <strong>Tools → WebSocket Server</strong> in OBS and put the password below (saved in <code>deploy.local.json</code> only).</li>
-          <li>With OBS open, click <strong>Create / update scenes</strong>.</li>
-          <li>Close OBS, click <strong>Create / update script</strong>, then open OBS again.</li>
-        </ol>
-        <label>Deploy destination <span class="hint">from deploy.local.json</span>
-          <input id="obs-destination" type="text" spellcheck="false" readonly>
-        </label>
-        <div class="row3">
-          <label>WebSocket host
-            <input id="obs-ws-host" type="text" spellcheck="false" placeholder="127.0.0.1">
-          </label>
-          <label>WebSocket port
-            <input id="obs-ws-port" type="number" min="1" max="65535" placeholder="4455">
-          </label>
-          <label>WebSocket password
-            <input id="obs-ws-password" type="password" spellcheck="false" autocomplete="off" placeholder="OBS WebSocket password">
-          </label>
-        </div>
-        <p id="obs-status-line" class="field-hint" aria-live="polite"></p>
-        <div class="sb-pack-actions">
-          <button type="button" id="btn-obs-scenes" class="btn">Create / update scenes</button>
-          <button type="button" id="btn-obs-script" class="btn">Create / update script</button>
-          <button type="button" id="btn-obs-save-ws" class="btn ghost">Save WebSocket settings</button>
-        </div>
-        <p id="obs-action-status" class="field-hint" aria-live="polite"></p>
-      </section>
-
-      <section class="block hidden" data-block="streamerBot">
-        <h2>Streamer.bot</h2>
-        <p class="sec-help">
-          Live alerts (follow, sub, raid, cheer, and the rest) are fired by Streamer.bot:
-          it receives the platform event, then sets the OBS Alerts browser source URL to one of the links below.
-          Chat, reward leader cards, and Now Playing do not use this path.
-        </p>
-        <ol class="setup-steps">
-          <li>In Streamer.bot, connect OBS under <strong>Servers/Clients</strong>.</li>
-          <li>Set the alert scene and source names below to match OBS, then <strong>Download .sb</strong> or <strong>Copy import string</strong>.</li>
-          <li>In Streamer.bot use <strong>Import</strong>, paste or open the file. Actions land in group <code>Quality Stream Kit</code> (same names overwrite on re-import).</li>
-          <li>Save this config, then check <strong>Streamer.bot ready</strong>.</li>
-        </ol>
-        <div class="row3">
-          <label>Alert scene
-            <input name="streamerBot.alertScene" type="text" spellcheck="false" placeholder="Just Chatting">
-          </label>
-          <label>Alert source
-            <input name="streamerBot.alertSource" type="text" spellcheck="false" placeholder="Alerts">
-          </label>
-        </div>
-        <p class="field-hint">Starter scenes name the browser source <code>Alerts</code> on each layout. Change these if your OBS names differ. Delay uses enter + hold + exit from the Alerts section.</p>
-        <div class="sb-pack-actions">
-          <button type="button" id="btn-sb-download" class="btn">Download .sb</button>
-          <button type="button" id="btn-sb-copy" class="btn">Copy import string</button>
-        </div>
-        <p id="sb-pack-status" class="field-hint" aria-live="polite"></p>
-        <div id="sb-alert-urls" class="sb-url-list" aria-label="Alert action URLs"></div>
-        <p class="field-hint">
-          Manual URL list if you wire actions yourself.
-          Reward commands (!chipmunk and friends) still use <strong>Fetch URL</strong> against the chat port (see README).
-        </p>
-        <label class="check">
-          <input name="streamerBot.confirmed" type="checkbox" id="tog-sb-ready">
-          Streamer.bot ready
-        </label>
-        <p class="field-hint">Turn this on only after OBS is linked and the alert pack is imported. Alert preview Fire stays disabled until then.</p>
-      </section>
-
-      <section class="block hidden" data-block="ports">
-        <h2>Ports &amp; music</h2>
-        <div class="row3">
-          <label>Chat port <input name="ports.chat" type="number" min="1" max="65535"></label>
-          <label>Alerts port <input name="ports.alerts" type="number" min="1" max="65535"></label>
-          <label>Music port <input name="ports.music" type="number" min="1" max="65535"></label>
-        </div>
-        <label>Music sources <span class="hint">OBS VLC source names, one per line</span>
-          <textarea name="musicSources" rows="3" spellcheck="false" placeholder="LoFi&#10;High Intensity"></textarea>
-        </label>
+      <section class="block hidden" data-block="scenes">
+        <p class="sec-help">Choose what Create / update scenes adds to OBS. Off skips creation; existing OBS scenes and sources are left alone.</p>
+        <details class="field-group" open>
+          <summary>
+            <span class="field-group-title">Create in OBS</span>
+            <button type="button" id="btn-scenes-goto-obs" class="btn ghost tiny field-group-banner-action" title="Open Setup and jump to Create / update scenes.">Create scenes in Setup</button>
+          </summary>
+          <div class="field-group-body">
+            <div class="checks">
+              <label class="check" title="Create the Just Chatting layout scene when missing.">
+                <input name="scenes.justChatting" type="checkbox" data-master="scene"> Just Chatting
+              </label>
+              <label class="check" title="Create the Be Right Back layout scene when missing.">
+                <input name="scenes.brb" type="checkbox" data-master="scene"> Be Right Back
+              </label>
+              <label class="check" title="Create the Starting Soon layout scene when missing.">
+                <input name="scenes.startingSoon" type="checkbox" data-master="scene"> Starting Soon
+              </label>
+              <label class="check" title="Create the Stream Ending layout scene when missing.">
+                <input name="scenes.streamEnding" type="checkbox" data-master="scene"> Stream Ending
+              </label>
+              <label class="check" title="Create the Alerts Scene utility scene for Streamer.bot (shared Alerts source).">
+                <input name="scenes.alertsScene" type="checkbox" data-master="scene"> Alerts Scene
+              </label>
+              <label class="check" title="Add the shared Chat browser source to new layout scenes (per-scene list below).">
+                <input name="chatEnabled" type="checkbox" data-master="chat"> Chat
+              </label>
+              <label class="check" title="Add the Now Playing bar to new layout scenes (per-scene list below).">
+                <input name="musicEnabled" type="checkbox" data-master="music"> Now Playing
+              </label>
+            </div>
+          </div>
+        </details>
+        <details class="field-group">
+          <summary>Show chat on scenes</summary>
+          <div class="field-group-body">
+            <p class="field-hint">Off hides the chat frame on that layout. New starter scenes also skip the Chat source when off. Existing OBS scenes: hide or remove the Chat source yourself.</p>
+            <div class="checks">
+              <label class="check" title="Show the chat column on Just Chatting.">
+                <input name="layoutChat.justChatting" type="checkbox" data-dep-scene="justChatting" data-dep-chat> Just Chatting
+              </label>
+              <label class="check" title="Show the chat column on Be Right Back.">
+                <input name="layoutChat.brb" type="checkbox" data-dep-scene="brb" data-dep-chat> Be Right Back
+              </label>
+              <label class="check" title="Show the chat column on Starting Soon.">
+                <input name="layoutChat.startingSoon" type="checkbox" data-dep-scene="startingSoon" data-dep-chat> Starting Soon
+              </label>
+              <label class="check" title="Show the chat column on Stream Ending.">
+                <input name="layoutChat.streamEnding" type="checkbox" data-dep-scene="streamEnding" data-dep-chat> Stream Ending
+              </label>
+            </div>
+          </div>
+        </details>
+        <details class="field-group">
+          <summary>Show Now Playing on scenes</summary>
+          <div class="field-group-body">
+            <p class="field-hint">Off skips the Now Playing bar on that layout when creating scenes. Existing OBS items stay.</p>
+            <div class="checks">
+              <label class="check" title="Add Now Playing on Just Chatting.">
+                <input name="layoutMusic.justChatting" type="checkbox" data-dep-scene="justChatting" data-dep-music> Just Chatting
+              </label>
+              <label class="check" title="Add Now Playing on Be Right Back.">
+                <input name="layoutMusic.brb" type="checkbox" data-dep-scene="brb" data-dep-music> Be Right Back
+              </label>
+              <label class="check" title="Add Now Playing on Starting Soon.">
+                <input name="layoutMusic.startingSoon" type="checkbox" data-dep-scene="startingSoon" data-dep-music> Starting Soon
+              </label>
+              <label class="check" title="Add Now Playing on Stream Ending.">
+                <input name="layoutMusic.streamEnding" type="checkbox" data-dep-scene="streamEnding" data-dep-music> Stream Ending
+              </label>
+            </div>
+          </div>
+        </details>
+        <details class="field-group">
+          <summary>Just Chatting</summary>
+          <div class="field-group-body">
+            <div class="checks">
+              <label class="check" title="Show the GAME well on Just Chatting. Off hides that box; chat and effects can still show.">
+                <input name="layoutGame.justChatting" type="checkbox" data-dep-scene="justChatting"> Show game box
+              </label>
+            </div>
+          </div>
+        </details>
       </section>
 
       <section class="block hidden" data-block="chat">
-        <h2>Chat</h2>
-        <label>Max lines <input name="maxLines" type="number" min="1" max="200"></label>
-        <div class="row3">
-          <label>On-screen time <span class="hint">seconds on fade scenes</span>
-            <input name="messageLife" type="number" min="1" max="600" step="1">
-          </label>
-          <label>Fade duration <span class="hint">seconds</span>
-            <input name="messageFade" type="number" min="0.05" max="10" step="0.05">
-          </label>
-        </div>
-        <label class="check"><input name="hideCommands" type="checkbox"> Hide lines that start with !</label>
-        <label>Hide names <span class="hint">one display name per line</span>
-          <textarea name="hideNames" rows="10" spellcheck="false"></textarea>
-        </label>
-      </section>
-
-      <section class="block hidden" data-block="theme">
-        <h2>Theme</h2>
-        <label>Colors <span class="hint">hex, up to 8, one per line</span>
-          <textarea name="theme.colors" rows="4" spellcheck="false" placeholder="#e06aa8&#10;#e2ac2b&#10;#49b7ef"></textarea>
-        </label>
-        <div class="swatches" id="color-swatches" aria-hidden="true"></div>
-        <label>Background <input name="theme.background" type="text" spellcheck="false" placeholder="#07080a"></label>
-        <div class="checks">
-          <label class="check"><input name="theme.colorWheel" type="checkbox"> Color wheel</label>
-          <label class="check"><input name="theme.glow" type="checkbox"> Glow wash</label>
-          <label class="check"><input name="theme.orbs" type="checkbox"> Orbs</label>
-          <label class="check"><input name="theme.motes" type="checkbox"> Motes</label>
-          <label class="check"><input name="theme.shapeCycle" type="checkbox"> Shape cycle</label>
-          <label class="check"><input name="theme.shapeSpin" type="checkbox"> Shape spin</label>
-          <label class="check"><input name="theme.collision" type="checkbox"> Collision</label>
-          <label class="check"><input name="theme.collisionClear" type="checkbox"> Collision clear</label>
-          <label class="check"><input name="theme.orbRandom" type="checkbox"> Random orbs</label>
-        </div>
-        <label>Shapes <span class="hint">circle, square, triangle; empty turns shapes off</span>
-          <div class="shape-picks" id="shape-picks">
-            <label class="check"><input type="checkbox" value="circle" data-shape> Circle</label>
-            <label class="check"><input type="checkbox" value="square" data-shape> Square</label>
-            <label class="check"><input type="checkbox" value="triangle" data-shape> Triangle</label>
+        <p class="sec-help">How the chat list behaves on stream.</p>
+        <details class="field-group" open>
+          <summary>Behavior</summary>
+          <div class="field-group-body">
+            <div class="field-grid">
+              <label>Max lines <input name="maxLines" type="number" min="1" max="200"></label>
+              <label class="check"><input name="hideCommands" type="checkbox"> Hide lines that start with !</label>
+              <label>On-screen time <span class="hint">seconds on fade scenes</span>
+                <input name="messageLife" type="number" min="1" max="600" step="1">
+              </label>
+              <label>Fade duration <span class="hint">seconds</span>
+                <input name="messageFade" type="number" min="0.05" max="10" step="0.05">
+              </label>
+              <label class="span-2">Hide names <span class="hint">one display name per line</span>
+                <textarea name="hideNames" rows="8" spellcheck="false"></textarea>
+              </label>
+            </div>
           </div>
-        </label>
-        <div class="row3">
-          <label>Shape show
-            <select name="theme.shapeShow">
-              <option value="individually">individually</option>
-              <option value="together">together</option>
-              <option value="both">both</option>
-            </select>
-          </label>
-          <label>Shape where
-            <select name="theme.shapeWhere">
-              <option value="center">center</option>
-              <option value="float">float</option>
-              <option value="both">both</option>
-            </select>
-          </label>
-          <label>Cycle seconds
-            <input name="theme.shapeCycleSeconds" type="number" min="2" max="120" step="1">
-          </label>
-        </div>
-        <div class="row3">
-          <label>Orb count <input name="theme.orbCount" type="number" min="0" max="24"></label>
-          <label>Mote count <input name="theme.moteCount" type="number" min="0" max="80"></label>
-          <label>Now playing
-            <select name="theme.nowPlaying">
-              <option value="letters">letters</option>
-              <option value="line">line</option>
-              <option value="solid">solid</option>
-              <option value="glow">glow</option>
-            </select>
-          </label>
-        </div>
+        </details>
       </section>
 
       <section class="block hidden" data-block="alerts">
-        <h2>Alerts</h2>
-        <p class="sec-help">Card size, position, appear/leave motion, hold time, titles, and fireworks on the 2560×1440 canvas.</p>
-        <p id="alerts-sb-gate" class="gate-note" hidden>
-          Live alert Fire in the preview needs Streamer.bot. Open the <strong>Streamer.bot</strong> section, wire the actions, then check <strong>Streamer.bot ready</strong>.
-        </p>
-        <div class="row3">
-          <label>X <input name="alerts.x" type="number" min="0" max="2560" step="1"></label>
-          <label>Y <input name="alerts.y" type="number" min="0" max="1440" step="1"></label>
-        </div>
-        <p class="field-hint">Or drag / resize the Alert handle on the preview (Alert overlay + Handles on).</p>
-        <div class="row3">
-          <label>Width <input name="alerts.width" type="number" min="120" max="2560" step="1"></label>
-          <label>Height <input name="alerts.height" type="number" min="40" max="1440" step="1"></label>
-        </div>
-        <div class="row3">
-          <label>Enter
-            <select name="alerts.enter">
-              <option value="fade">Fade</option>
-              <option value="pop">Pop</option>
-              <option value="bounce">Bounce</option>
-              <option value="slideUp">Slide up</option>
-              <option value="slideDown">Slide down</option>
-              <option value="slideLeft">Slide left</option>
-              <option value="slideRight">Slide right</option>
-              <option value="drop">Drop</option>
-              <option value="fall">Fall</option>
-            </select>
-          </label>
-          <label>Exit
-            <select name="alerts.exit">
-              <option value="fade">Fade</option>
-              <option value="pop">Pop</option>
-              <option value="bounce">Bounce</option>
-              <option value="slideUp">Slide up</option>
-              <option value="slideDown">Slide down</option>
-              <option value="slideLeft">Slide left</option>
-              <option value="slideRight">Slide right</option>
-              <option value="drop">Drop</option>
-              <option value="fall">Fall</option>
-            </select>
-          </label>
-        </div>
-        <div class="row3">
-          <label>Enter ms <input name="alerts.enterMs" type="number" min="100" max="5000" step="20"></label>
-          <label>Hold ms <span class="hint">sit after enter, before exit</span>
-            <input name="alerts.holdMs" type="number" min="500" max="30000" step="100">
-          </label>
-          <label>Exit ms <input name="alerts.exitMs" type="number" min="100" max="5000" step="20"></label>
-        </div>
-        <p class="field-hint">Total play time is roughly Enter ms + Hold ms + Exit ms.</p>
-        <label class="check"><input name="alerts.fireworks" type="checkbox"> Fireworks</label>
-        <label>Fireworks on <span class="hint">comma-separated kinds: raid, resub, gift, …</span>
-          <input name="alerts.fireworksOn" type="text" spellcheck="false" placeholder="raid, resub, gift">
-        </label>
-        <label>Follow title <input name="alerts.titles.follow" type="text" placeholder="NEW FOLLOWER"></label>
-        <label>YouTube follow title <input name="alerts.titles.followYoutube" type="text" placeholder="NEW SUBSCRIBER"></label>
-        <label>Sub title <input name="alerts.titles.sub" type="text" placeholder="NEW SUB"></label>
-        <label>Resub title <input name="alerts.titles.resub" type="text" placeholder="RESUB"></label>
-        <label>Member title <input name="alerts.titles.member" type="text" placeholder="NEW MEMBER"></label>
-        <label>Raid title <input name="alerts.titles.raid" type="text" placeholder="RAID"></label>
-        <label>Gift title <input name="alerts.titles.gift" type="text" placeholder="GIFTED"></label>
-        <label>Bits title <input name="alerts.titles.cheer" type="text" placeholder="BITS"></label>
-        <label>Super Chat title <input name="alerts.titles.superchat" type="text" placeholder="SUPER CHAT"></label>
-        <label>Donation title <input name="alerts.titles.donation" type="text" placeholder="DONATION"></label>
+        <details class="field-group" open>
+          <summary>Stream alerts</summary>
+          <div class="field-group-body">
+            <p class="sec-help">Card size, position, appear/leave motion, hold time, titles, and fireworks on the 2560×1440 canvas.</p>
+            <p id="alerts-sb-gate" class="gate-note" hidden>
+              Live alert Fire in the preview needs Streamer.bot. Open <strong>Setup</strong>, wire the actions under Streamer.bot, then check <strong>Streamer.bot ready</strong>.
+            </p>
+            <div class="field-grid">
+              <label>X <input name="alerts.x" type="number" min="0" max="2560" step="1"></label>
+              <label>Y <input name="alerts.y" type="number" min="0" max="1440" step="1"></label>
+              <label>Width <input name="alerts.width" type="number" min="120" max="2560" step="1"></label>
+              <label>Height <input name="alerts.height" type="number" min="40" max="1440" step="1"></label>
+            </div>
+            <p class="field-hint">Or drag / resize the Alert handle on the preview (Alert overlay + Handles on).</p>
+            <div class="field-grid">
+              <label>Enter
+                <select name="alerts.enter">
+                  <option value="fade">Fade</option>
+                  <option value="pop">Pop</option>
+                  <option value="bounce">Bounce</option>
+                  <option value="slideUp">Slide up</option>
+                  <option value="slideDown">Slide down</option>
+                  <option value="slideLeft">Slide left</option>
+                  <option value="slideRight">Slide right</option>
+                  <option value="drop">Drop</option>
+                  <option value="fall">Fall</option>
+                </select>
+              </label>
+              <label>Exit
+                <select name="alerts.exit">
+                  <option value="fade">Fade</option>
+                  <option value="pop">Pop</option>
+                  <option value="bounce">Bounce</option>
+                  <option value="slideUp">Slide up</option>
+                  <option value="slideDown">Slide down</option>
+                  <option value="slideLeft">Slide left</option>
+                  <option value="slideRight">Slide right</option>
+                  <option value="drop">Drop</option>
+                  <option value="fall">Fall</option>
+                </select>
+              </label>
+              <label>Enter ms <input name="alerts.enterMs" type="number" min="100" max="5000" step="20"></label>
+              <label>Exit ms <input name="alerts.exitMs" type="number" min="100" max="5000" step="20"></label>
+              <label class="span-2">Hold ms <span class="hint">sit after enter, before exit</span>
+                <input name="alerts.holdMs" type="number" min="500" max="30000" step="100">
+              </label>
+            </div>
+            <p class="field-hint">Total play time is roughly Enter ms + Hold ms + Exit ms.</p>
+            <div class="field-grid">
+              <label class="check check-tight"><input name="alerts.fireworks" type="checkbox"> Fireworks</label>
+              <label>Fireworks on <span class="hint">raid, resub, gift, …</span>
+                <input name="alerts.fireworksOn" type="text" spellcheck="false" placeholder="raid, resub, gift">
+              </label>
+              <label>Follow title <input name="alerts.titles.follow" type="text" placeholder="NEW FOLLOWER"></label>
+              <label>YouTube follow title <input name="alerts.titles.followYoutube" type="text" placeholder="NEW SUBSCRIBER"></label>
+              <label>Sub title <input name="alerts.titles.sub" type="text" placeholder="NEW SUB"></label>
+              <label>Resub title <input name="alerts.titles.resub" type="text" placeholder="RESUB"></label>
+              <label>Member title <input name="alerts.titles.member" type="text" placeholder="NEW MEMBER"></label>
+              <label>Raid title <input name="alerts.titles.raid" type="text" placeholder="RAID"></label>
+              <label>Gift title <input name="alerts.titles.gift" type="text" placeholder="GIFTED"></label>
+              <label>Bits title <input name="alerts.titles.cheer" type="text" placeholder="BITS"></label>
+              <label>Super Chat title <input name="alerts.titles.superchat" type="text" placeholder="SUPER CHAT"></label>
+              <label>Donation title <input name="alerts.titles.donation" type="text" placeholder="DONATION"></label>
+            </div>
+          </div>
+        </details>
       </section>
 
       <section class="block hidden" data-block="rewardAlerts">
-        <h2>Reward alerts</h2>
-        <p class="sec-help">Card size, position, appear/leave motion, hold time, titles, and fireworks on the 2560×1440 canvas. Award command names still come from Perks.</p>
-        <div class="row3">
-          <label>X <input name="rewardAlerts.x" type="number" min="0" max="2560" step="1"></label>
-          <label>Y <input name="rewardAlerts.y" type="number" min="0" max="1440" step="1"></label>
-        </div>
-        <p class="field-hint">Or drag / resize the Reward handle on the preview (Reward overlay + Handles on).</p>
-        <div class="row3">
-          <label>Width <input name="rewardAlerts.width" type="number" min="200" max="2560" step="1"></label>
-          <label>Height <input name="rewardAlerts.height" type="number" min="80" max="1440" step="1"></label>
-        </div>
-        <div class="row3">
-          <label>Enter
-            <select name="rewardAlerts.enter">
-              <option value="fade">Fade</option>
-              <option value="pop">Pop</option>
-              <option value="bounce">Bounce</option>
-              <option value="slideUp">Slide up</option>
-              <option value="slideDown">Slide down</option>
-              <option value="slideLeft">Slide left</option>
-              <option value="slideRight">Slide right</option>
-              <option value="drop">Drop</option>
-              <option value="fall">Fall</option>
-            </select>
-          </label>
-          <label>Exit
-            <select name="rewardAlerts.exit">
-              <option value="fade">Fade</option>
-              <option value="pop">Pop</option>
-              <option value="bounce">Bounce</option>
-              <option value="slideUp">Slide up</option>
-              <option value="slideDown">Slide down</option>
-              <option value="slideLeft">Slide left</option>
-              <option value="slideRight">Slide right</option>
-              <option value="drop">Drop</option>
-              <option value="fall">Fall</option>
-            </select>
-          </label>
-        </div>
-        <div class="row3">
-          <label>Enter ms <input name="rewardAlerts.enterMs" type="number" min="200" max="10000" step="50"></label>
-          <label>Hold ms <span class="hint">sit after enter, before exit</span>
-            <input name="rewardAlerts.holdMs" type="number" min="500" max="30000" step="100">
-          </label>
-          <label>Exit ms <input name="rewardAlerts.exitMs" type="number" min="200" max="10000" step="50"></label>
-        </div>
-        <p class="field-hint">Total play time is roughly Enter ms + Hold ms + Exit ms.</p>
-        <label class="check"><input name="rewardAlerts.fireworks" type="checkbox"> Fireworks</label>
-        <label>Fireworks on <span class="hint">comma-separated seats: bits, donations, gifts, chat</span>
-          <input name="rewardAlerts.fireworksOn" type="text" spellcheck="false" placeholder="bits, donations, gifts, chat">
-        </label>
-        <label>Award prefix <input name="rewardAlerts.awardPrefix" type="text" placeholder="Awarded "></label>
-        <label>Perk suffix <span class="hint">appended unless bits / bare award</span>
-          <input name="rewardAlerts.awardPerkSuffix" type="text" placeholder=" perk">
-        </label>
-        <label>Bits kicker <input name="rewardAlerts.titles.bits" type="text" placeholder="Most Bits Today"></label>
-        <label>Donations kicker <input name="rewardAlerts.titles.donations" type="text" placeholder="Biggest donation of the day"></label>
-        <label>Gifts kicker <input name="rewardAlerts.titles.gifts" type="text" placeholder="Most Gifted Today"></label>
-        <label>Comments kicker <input name="rewardAlerts.titles.chat" type="text" placeholder="Most Comments Today"></label>
-      </section>
-
-      <section class="block hidden" data-block="perks">
-        <h2>Credits perks</h2>
-        <p class="sec-help">Labels on the credits banners and the text <code>!perks</code> returns. Turn the whole set off, or clear one title to hide that seat.</p>
-        <label class="check"><input name="perks.enabled" type="checkbox"> Enable perks</label>
-        <label>Bits leader title <input name="perks.titles.bits" type="text" placeholder="VIP for the day"></label>
-        <label>Bits <code>!perks</code> line
-          <textarea name="perks.lines.bits" rows="2" spellcheck="false" placeholder="VIP for the day."></textarea>
-        </label>
-        <label>Donations leader title <input name="perks.titles.donations" type="text" placeholder="Voice changer"></label>
-        <label>Donations <code>!perks</code> line
-          <textarea name="perks.lines.donations" rows="2" spellcheck="false" placeholder="Voice changer: !chipmunk !trailer …"></textarea>
-        </label>
-        <label>Gifts leader title <input name="perks.titles.gifts" type="text" placeholder="Background effect"></label>
-        <label>Gifts <code>!perks</code> line
-          <textarea name="perks.lines.gifts" rows="2" spellcheck="false" placeholder="Background effect: !running !zombie …"></textarea>
-        </label>
-        <label>Comments leader title <input name="perks.titles.chat" type="text" placeholder="Soundboard"></label>
-        <label>Comments <code>!perks</code> line
-          <textarea name="perks.lines.chat" rows="2" spellcheck="false" placeholder="Soundboard: !rimshot !60 …"></textarea>
-        </label>
+        <details class="field-group">
+          <summary>Reward alerts</summary>
+          <div class="field-group-body">
+            <p class="sec-help">Card size, position, appear/leave motion, hold time, titles, and fireworks. Award command names still come from Perks.</p>
+            <div class="field-grid">
+              <label>X <input name="rewardAlerts.x" type="number" min="0" max="2560" step="1"></label>
+              <label>Y <input name="rewardAlerts.y" type="number" min="0" max="1440" step="1"></label>
+              <label>Width <input name="rewardAlerts.width" type="number" min="200" max="2560" step="1"></label>
+              <label>Height <input name="rewardAlerts.height" type="number" min="80" max="1440" step="1"></label>
+            </div>
+            <p class="field-hint">Or drag / resize the Reward handle on the preview (Reward overlay + Handles on).</p>
+            <div class="field-grid">
+              <label>Enter
+                <select name="rewardAlerts.enter">
+                  <option value="fade">Fade</option>
+                  <option value="pop">Pop</option>
+                  <option value="bounce">Bounce</option>
+                  <option value="slideUp">Slide up</option>
+                  <option value="slideDown">Slide down</option>
+                  <option value="slideLeft">Slide left</option>
+                  <option value="slideRight">Slide right</option>
+                  <option value="drop">Drop</option>
+                  <option value="fall">Fall</option>
+                </select>
+              </label>
+              <label>Exit
+                <select name="rewardAlerts.exit">
+                  <option value="fade">Fade</option>
+                  <option value="pop">Pop</option>
+                  <option value="bounce">Bounce</option>
+                  <option value="slideUp">Slide up</option>
+                  <option value="slideDown">Slide down</option>
+                  <option value="slideLeft">Slide left</option>
+                  <option value="slideRight">Slide right</option>
+                  <option value="drop">Drop</option>
+                  <option value="fall">Fall</option>
+                </select>
+              </label>
+              <label>Enter ms <input name="rewardAlerts.enterMs" type="number" min="200" max="10000" step="50"></label>
+              <label>Exit ms <input name="rewardAlerts.exitMs" type="number" min="200" max="10000" step="50"></label>
+              <label class="span-2">Hold ms <span class="hint">sit after enter, before exit</span>
+                <input name="rewardAlerts.holdMs" type="number" min="500" max="30000" step="100">
+              </label>
+            </div>
+            <p class="field-hint">Total play time is roughly Enter ms + Hold ms + Exit ms.</p>
+            <div class="field-grid">
+              <label class="check check-tight"><input name="rewardAlerts.fireworks" type="checkbox"> Fireworks</label>
+              <label>Fireworks on <span class="hint">bits, donations, gifts, chat</span>
+                <input name="rewardAlerts.fireworksOn" type="text" spellcheck="false" placeholder="bits, donations, gifts, chat">
+              </label>
+              <label>Award prefix <input name="rewardAlerts.awardPrefix" type="text" placeholder="Awarded "></label>
+              <label>Perk suffix <span class="hint">unless bits / bare award</span>
+                <input name="rewardAlerts.awardPerkSuffix" type="text" placeholder=" perk">
+              </label>
+              <label>Bits kicker <input name="rewardAlerts.titles.bits" type="text" placeholder="Most Bits Today"></label>
+              <label>Donations kicker <input name="rewardAlerts.titles.donations" type="text" placeholder="Biggest donation of the day"></label>
+              <label>Gifts kicker <input name="rewardAlerts.titles.gifts" type="text" placeholder="Most Gifted Today"></label>
+              <label>Comments kicker <input name="rewardAlerts.titles.chat" type="text" placeholder="Most Comments Today"></label>
+            </div>
+          </div>
+        </details>
       </section>
 
       <section class="block hidden" data-block="credits">
-        <h2>Credits cards</h2>
-        <p class="sec-help">Turn each credits banner on or off and edit its title. End lines show after the scroll.</p>
-        <div class="card-row">
-          <label class="check"><input name="credits.cards.totals.enabled" type="checkbox"> Totals</label>
-          <input name="credits.cards.totals.title" type="text" aria-label="Totals title" placeholder="Stream Totals for the day">
-        </div>
-        <div class="card-row">
-          <label class="check"><input name="credits.cards.bits.enabled" type="checkbox"> Bits</label>
-          <input name="credits.cards.bits.title" type="text" aria-label="Bits title" placeholder="Most Bits Today">
-        </div>
-        <div class="card-row">
-          <label class="check"><input name="credits.cards.donations.enabled" type="checkbox"> Donations</label>
-          <input name="credits.cards.donations.title" type="text" aria-label="Donations title" placeholder="Biggest donation of the day">
-        </div>
-        <div class="card-row">
-          <label class="check"><input name="credits.cards.gifts.enabled" type="checkbox"> Gifts</label>
-          <input name="credits.cards.gifts.title" type="text" aria-label="Gifts title" placeholder="Most Gifted Today">
-        </div>
-        <div class="card-row">
-          <label class="check"><input name="credits.cards.chat.enabled" type="checkbox"> Comments</label>
-          <input name="credits.cards.chat.title" type="text" aria-label="Comments title" placeholder="Most Comments Today">
-        </div>
-        <div class="card-row">
-          <label class="check"><input name="credits.cards.sound.enabled" type="checkbox"> Sound FX</label>
-          <input name="credits.cards.sound.title" type="text" aria-label="Sound FX title" placeholder="Soundboard">
-        </div>
-        <div class="card-row">
-          <label class="check"><input name="credits.cards.voice.enabled" type="checkbox"> Voice</label>
-          <input name="credits.cards.voice.title" type="text" aria-label="Voice title" placeholder="Voice changer">
-        </div>
-        <div class="card-row">
-          <label class="check"><input name="credits.cards.moments.enabled" type="checkbox"> Moments</label>
-          <input name="credits.cards.moments.title" type="text" aria-label="Moments title" placeholder="Moments of the day">
-        </div>
-        <div class="card-row">
-          <label class="check"><input name="credits.cards.joined.enabled" type="checkbox"> Shoutouts</label>
-          <input name="credits.cards.joined.title" type="text" aria-label="Shoutouts title" placeholder="Who joined">
-        </div>
-        <div class="card-row">
-          <label class="check"><input name="credits.cards.emoji.enabled" type="checkbox"> Emojis</label>
-          <input name="credits.cards.emoji.title" type="text" aria-label="Emojis title" placeholder="Top emojis of the day">
-        </div>
-        <label>Thanks line <input name="credits.thanks" type="text" placeholder="THANK YOU FOR WATCHING!"></label>
-        <label>See-you-soon line <input name="credits.soon" type="text" placeholder="SEE YOU SOON (I hope!)"></label>
-        <label>Empty stream line
-          <textarea name="credits.empty" rows="2" spellcheck="false" placeholder="Nobody was here for the stream. That's okay. There is always the next one."></textarea>
-        </label>
+        <details class="field-group" open>
+          <summary>Credits cards</summary>
+          <div class="field-group-body">
+            <p class="sec-help">Turn each banner on or off and edit its title. End lines show after the scroll.</p>
+            <div class="card-row">
+              <label class="check"><input name="credits.cards.totals.enabled" type="checkbox"> Totals</label>
+              <input name="credits.cards.totals.title" type="text" aria-label="Totals title" placeholder="Stream Totals for the day">
+            </div>
+            <div class="card-row">
+              <label class="check"><input name="credits.cards.bits.enabled" type="checkbox"> Bits</label>
+              <input name="credits.cards.bits.title" type="text" aria-label="Bits title" placeholder="Most Bits Today">
+            </div>
+            <div class="card-row">
+              <label class="check"><input name="credits.cards.donations.enabled" type="checkbox"> Donations</label>
+              <input name="credits.cards.donations.title" type="text" aria-label="Donations title" placeholder="Biggest donation of the day">
+            </div>
+            <div class="card-row">
+              <label class="check"><input name="credits.cards.gifts.enabled" type="checkbox"> Gifts</label>
+              <input name="credits.cards.gifts.title" type="text" aria-label="Gifts title" placeholder="Most Gifted Today">
+            </div>
+            <div class="card-row">
+              <label class="check"><input name="credits.cards.chat.enabled" type="checkbox"> Comments</label>
+              <input name="credits.cards.chat.title" type="text" aria-label="Comments title" placeholder="Most Comments Today">
+            </div>
+            <div class="card-row">
+              <label class="check"><input name="credits.cards.sound.enabled" type="checkbox"> Sound FX</label>
+              <input name="credits.cards.sound.title" type="text" aria-label="Sound FX title" placeholder="Soundboard">
+            </div>
+            <div class="card-row">
+              <label class="check"><input name="credits.cards.voice.enabled" type="checkbox"> Voice</label>
+              <input name="credits.cards.voice.title" type="text" aria-label="Voice title" placeholder="Voice changer">
+            </div>
+            <div class="card-row">
+              <label class="check"><input name="credits.cards.moments.enabled" type="checkbox"> Moments</label>
+              <input name="credits.cards.moments.title" type="text" aria-label="Moments title" placeholder="Moments of the day">
+            </div>
+            <div class="card-row">
+              <label class="check"><input name="credits.cards.joined.enabled" type="checkbox"> Shoutouts</label>
+              <input name="credits.cards.joined.title" type="text" aria-label="Shoutouts title" placeholder="Who joined">
+            </div>
+            <div class="card-row">
+              <label class="check"><input name="credits.cards.emoji.enabled" type="checkbox"> Emojis</label>
+              <input name="credits.cards.emoji.title" type="text" aria-label="Emojis title" placeholder="Top emojis of the day">
+            </div>
+            <div class="field-grid">
+              <label>Thanks line <input name="credits.thanks" type="text" placeholder="THANK YOU FOR WATCHING!"></label>
+              <label>See-you-soon line <input name="credits.soon" type="text" placeholder="SEE YOU SOON (I hope!)"></label>
+              <label class="span-2">Empty stream line
+                <textarea name="credits.empty" rows="2" spellcheck="false" placeholder="Nobody was here for the stream. That's okay. There is always the next one."></textarea>
+              </label>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <section class="block hidden" data-block="perks">
+        <details class="field-group">
+          <summary>Credits perks</summary>
+          <div class="field-group-body">
+            <p class="sec-help">Labels on the credits banners and the text <code>!perks</code> returns. Turn the whole set off, or clear one title to hide that seat.</p>
+            <label class="check"><input name="perks.enabled" type="checkbox"> Enable perks</label>
+            <div class="field-grid">
+              <label>Bits leader title <input name="perks.titles.bits" type="text" placeholder="VIP for the day"></label>
+              <label>Donations leader title <input name="perks.titles.donations" type="text" placeholder="Voice changer"></label>
+              <label class="span-2">Bits <code>!perks</code> line
+                <textarea name="perks.lines.bits" rows="2" spellcheck="false" placeholder="VIP for the day."></textarea>
+              </label>
+              <label class="span-2">Donations <code>!perks</code> line
+                <textarea name="perks.lines.donations" rows="2" spellcheck="false" placeholder="Voice changer: !chipmunk !trailer …"></textarea>
+              </label>
+              <label>Gifts leader title <input name="perks.titles.gifts" type="text" placeholder="Background effect"></label>
+              <label>Comments leader title <input name="perks.titles.chat" type="text" placeholder="Soundboard"></label>
+              <label class="span-2">Gifts <code>!perks</code> line
+                <textarea name="perks.lines.gifts" rows="2" spellcheck="false" placeholder="Background effect: !running !zombie …"></textarea>
+              </label>
+              <label class="span-2">Comments <code>!perks</code> line
+                <textarea name="perks.lines.chat" rows="2" spellcheck="false" placeholder="Soundboard: !rimshot !60 …"></textarea>
+              </label>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <section class="block hidden" data-block="connections">
+        <details class="field-group" open>
+          <summary>Connections</summary>
+          <div class="field-group-body">
+            <p class="sec-help">Host and chat platform ids.</p>
+            <div class="field-grid">
+              <label>Host
+                <select name="host">
+                  <option value="127.0.0.1">127.0.0.1</option>
+                  <option value="::1">::1</option>
+                </select>
+              </label>
+              <label>Twitch channel <span class="hint">login, no #</span>
+                <input name="twitchChannel" type="text" spellcheck="false" placeholder="your_login">
+              </label>
+              <label class="span-2">YouTube channel ID <span class="hint">starts with UC; blank turns YouTube chat off</span>
+                <input name="youtubeChannelId" type="text" spellcheck="false" placeholder="UCxxxxxxxxxxxxxxxxxxxxxx">
+              </label>
+              <label class="span-2">YouTube API key <span class="hint">optional backup</span>
+                <input name="youtubeApiKey" type="password" spellcheck="false" autocomplete="off" placeholder="AIzaSy… (optional)">
+              </label>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <section class="block hidden" data-block="ports">
+        <details class="field-group">
+          <summary>Ports &amp; music</summary>
+          <div class="field-group-body">
+            <div class="row3">
+              <label>Chat port <input name="ports.chat" type="number" min="1" max="65535"></label>
+              <label>Alerts port <input name="ports.alerts" type="number" min="1" max="65535"></label>
+              <label>Music port <input name="ports.music" type="number" min="1" max="65535"></label>
+            </div>
+            <label>Music sources <span class="hint">OBS VLC source names, one per line</span>
+              <textarea name="musicSources" rows="3" spellcheck="false" placeholder="LoFi&#10;High Intensity"></textarea>
+            </label>
+          </div>
+        </details>
+      </section>
+
+      <section class="block hidden" data-block="obs">
+        <details class="field-group" id="fg-obs">
+          <summary>OBS</summary>
+          <div class="field-group-body">
+            <p class="sec-help">
+              Two separate actions. Scenes need OBS open. The script list can only be written while OBS is closed
+              (OBS overwrites that file on quit).
+            </p>
+            <ol class="setup-steps">
+              <li>Run <code>deploy.cmd</code> so the destination has <code>qaulity_obs.py</code>.</li>
+              <li>Enable <strong>Tools → WebSocket Server</strong> in OBS and put the password below (saved in <code>deploy.local.json</code> only).</li>
+              <li>With OBS open, click <strong>Create / update scenes</strong>.</li>
+              <li>Close OBS, click <strong>Create / update script</strong>, then open OBS again.</li>
+            </ol>
+            <label>Deploy destination <span class="hint">from deploy.local.json</span>
+              <input id="obs-destination" type="text" spellcheck="false" readonly>
+            </label>
+            <div class="row3">
+              <label>WebSocket host
+                <input id="obs-ws-host" type="text" spellcheck="false" placeholder="127.0.0.1">
+              </label>
+              <label>WebSocket port
+                <input id="obs-ws-port" type="number" min="1" max="65535" placeholder="4455">
+              </label>
+              <label>WebSocket password
+                <input id="obs-ws-password" type="password" spellcheck="false" autocomplete="off" placeholder="OBS WebSocket password">
+              </label>
+            </div>
+            <p id="obs-status-line" class="field-hint" aria-live="polite"></p>
+            <div class="sb-pack-actions">
+              <button type="button" id="btn-obs-scenes" class="btn">Create / update scenes</button>
+              <button type="button" id="btn-obs-script" class="btn">Create / update script</button>
+              <button type="button" id="btn-obs-save-ws" class="btn ghost">Save WebSocket settings</button>
+            </div>
+            <p id="obs-action-status" class="field-hint" aria-live="polite"></p>
+          </div>
+        </details>
+      </section>
+
+      <section class="block hidden" data-block="streamerBot">
+        <details class="field-group">
+          <summary>Streamer.bot</summary>
+          <div class="field-group-body">
+            <p class="sec-help">
+              Live alerts (follow, sub, raid, cheer, and the rest) are fired by Streamer.bot:
+              it receives the platform event, then sets the OBS Alerts browser source URL to one of the links below.
+              Chat, reward leader cards, and Now Playing do not use this path.
+            </p>
+            <ol class="setup-steps">
+              <li>In Streamer.bot, connect OBS under <strong>Servers/Clients</strong>.</li>
+              <li>Set the alert scene and source names below to match OBS, then <strong>Download .sb</strong> or <strong>Copy import string</strong>.</li>
+              <li>In Streamer.bot use <strong>Import</strong>, paste or open the file. Actions land in group <code>Quality Stream Kit</code> (same names overwrite on re-import).</li>
+              <li>Save this config, then check <strong>Streamer.bot ready</strong>.</li>
+            </ol>
+            <div class="field-grid">
+              <label>Alert scene
+                <input name="streamerBot.alertScene" type="text" spellcheck="false" placeholder="Alerts Scene">
+              </label>
+              <label>Alert source
+                <input name="streamerBot.alertSource" type="text" spellcheck="false" placeholder="Alerts">
+              </label>
+            </div>
+            <p class="field-hint">Defaults match starter pack (<code>Alerts Scene</code> / <code>Alerts</code>). If Alerts Scene is off under Scenes, point Alert scene at an enabled layout that has <code>Alerts</code>. Delay uses enter + hold + exit from Alerts.</p>
+            <div class="sb-pack-actions">
+              <button type="button" id="btn-sb-download" class="btn">Download .sb</button>
+              <button type="button" id="btn-sb-copy" class="btn">Copy import string</button>
+            </div>
+            <p id="sb-pack-status" class="field-hint" aria-live="polite"></p>
+            <div id="sb-alert-urls" class="sb-url-list" aria-label="Alert action URLs"></div>
+            <p class="field-hint">
+              Manual URL list if you wire actions yourself.
+              Reward commands (!chipmunk and friends) still use <strong>Fetch URL</strong> against the chat port (see README).
+            </p>
+            <label class="check">
+              <input name="streamerBot.confirmed" type="checkbox" id="tog-sb-ready">
+              Streamer.bot ready
+            </label>
+            <p class="field-hint">Turn this on only after OBS is linked and the alert pack is imported. Alert preview Fire stays disabled until then.</p>
+          </div>
+        </details>
       </section>
 
       <p class="foot-note">
@@ -431,6 +669,15 @@
         <a href="../CONFIG.md" target="_blank" rel="noopener">CONFIG.md</a>.
         VIP / reward tokens stay in <code>chat/chat-config.json</code>.
       </p>
+      </div>
+
+      <div class="form-footer">
+        <span id="form-dirty-hint" class="form-dirty-hint" aria-live="polite"></span>
+        <div class="form-actions">
+          <button type="button" id="btn-reset" class="btn ghost" disabled>Reset to example</button>
+          <button type="button" id="btn-save" class="btn primary" disabled>Save</button>
+        </div>
+      </div>
     </form>
 
     <aside class="panel preview">

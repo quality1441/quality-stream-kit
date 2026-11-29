@@ -595,9 +595,45 @@ def _detach_old_label():
         obs.obs_source_release(scene_source)
 
 
+def _music_targets():
+    """Return (enabled, kit_allowed_names, kit_all_names).
+
+    kit_allowed_names / kit_all_names are None when config could not be read
+    (legacy: only scenes that already have a music VLC source).
+    """
+    try:
+        import bundle_config
+
+        cfg = bundle_config.load()
+        if cfg.get("musicEnabled") is False:
+            return False, set(), set(bundle_config.SCENE_NAME_BY_KEY.values())
+        scenes = cfg.get("scenes") if isinstance(cfg.get("scenes"), dict) else {}
+        layout_music = (
+            cfg.get("layoutMusic") if isinstance(cfg.get("layoutMusic"), dict) else {}
+        )
+        kit_all = set()
+        allowed = set()
+        for key, name in bundle_config.SCENE_NAME_BY_KEY.items():
+            if key == "alertsScene":
+                continue
+            kit_all.add(name)
+            if scenes.get(key, True) is False:
+                continue
+            if layout_music.get(key, True) is False:
+                continue
+            allowed.add(name)
+        return True, allowed, kit_all
+    except Exception:
+        return True, None, None
+
+
 def _ensure_label():
     global placed, retiring_label, last_name, last_title
     if placed:
+        return
+    music_enabled, kit_allowed, kit_all = _music_targets()
+    if not music_enabled:
+        placed = True
         return
     label = obs.obs_get_source_by_name(LABEL)
     if label is not None and not (obs.obs_source_get_id(label) or "").startswith("browser"):
@@ -638,7 +674,17 @@ def _ensure_label():
         if scene_source is None:
             continue
         scene = obs.obs_scene_from_source(scene_source)
-        if scene is not None and _scene_has(scene, "LoFi", "High Intensity", "MusicGroup"):
+        want = False
+        if kit_allowed is not None and kit_all is not None:
+            if scene_name in kit_allowed:
+                want = True
+            elif scene_name in kit_all:
+                want = False
+            elif _scene_has(scene, "LoFi", "High Intensity", "MusicGroup"):
+                want = True
+        elif _scene_has(scene, "LoFi", "High Intensity", "MusicGroup"):
+            want = True
+        if scene is not None and want:
             item = obs.obs_scene_find_source(scene, LABEL)
             if item is None:
                 item = obs.obs_scene_add(scene, label)

@@ -9,8 +9,8 @@
   src: url("/anton.ttf") format("truetype");
   font-display: block;
 }
-/* Browser source: 540x120. The card fills that box so it can be moved per scene.
-   540px wide fits a 1080-wide vertical canvas. */
+/* Browser source is full canvas. Card size/position come from alerts width/height/x/y
+   so fireworks can bloom around the card without clipping. */
 html, body {
   margin: 0;
   width: 100%;
@@ -389,8 +389,9 @@ function applyAlertLayout(cfg) {
   root.style.setProperty("--alert-h", cfg.height + "px");
   root.style.setProperty("--alert-enter-ms", cfg.enterMs + "ms");
   root.style.setProperty("--alert-exit-ms", cfg.exitMs + "ms");
-  if (overlay || Math.min(window.innerWidth, window.innerHeight) > 400) {
-    if (overlay || window.innerWidth >= 900) document.body.classList.add("placed");
+  // Full-canvas OBS source and config preview overlay place the card via x/y.
+  if (overlay || window.innerWidth >= 900) {
+    document.body.classList.add("placed");
   }
 }
 

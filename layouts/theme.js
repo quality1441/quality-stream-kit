@@ -2,8 +2,10 @@
   var DEFAULT_COLORS = ["#e06aa8", "#e2ac2b", "#49b7ef"];
   var SHOWS = ["individually", "together", "both"];
   var WHERES = ["center", "float", "both"];
-  var EFFECTS = ["letters", "line", "solid", "glow"];
-  var SHAPES = ["circle", "square", "triangle"];
+  var EFFECTS = ["letters", "line", "solid", "pulse"];
+  var EFFECT_ALIASES = { glow: "pulse" };
+  var SHAPES = ["circle", "square", "triangle", "diamond", "pentagon", "hexagon", "star"];
+  var DEFAULT_SHAPES = ["circle", "square", "triangle"];
 
   function hex(value) {
     var text = String(value || "").trim();
@@ -43,7 +45,7 @@
   if (!colors.length) colors = DEFAULT_COLORS.slice();
 
   var shapes = [];
-  if (raw.shapes == null) shapes = SHAPES.slice();
+  if (raw.shapes == null) shapes = DEFAULT_SHAPES.slice();
   else if (Array.isArray(raw.shapes)) {
     raw.shapes.forEach(function (item) {
       var name = String(item || "").trim().toLowerCase();
@@ -56,6 +58,7 @@
   var where = String(raw.shapeWhere || "both").trim().toLowerCase();
   if (WHERES.indexOf(where) < 0) where = "both";
   var playing = String(raw.nowPlaying || "letters").trim().toLowerCase();
+  if (EFFECT_ALIASES[playing]) playing = EFFECT_ALIASES[playing];
   if (EFFECTS.indexOf(playing) < 0) playing = "letters";
   var seconds = parseFloat(raw.shapeCycleSeconds);
   if (isNaN(seconds)) seconds = 10;
@@ -65,13 +68,28 @@
   var theme = {
     colors: colors,
     colorWheel: flag(raw.colorWheel, true),
+    useThemeColors: flag(raw.useThemeColors, false),
     background: hex(raw.background) || "#07080a",
+    backgroundOpacity: (function () {
+      var value = parseFloat(raw.backgroundOpacity);
+      if (isNaN(value)) value = 100;
+      if (value < 0) value = 0;
+      if (value > 100) value = 100;
+      return value;
+    })(),
+    nameColor: hex(raw.nameColor) || "#ffffff",
+    markColor: hex(raw.markColor) || "#ffffff",
+    sceneNameColor: hex(raw.sceneNameColor) || hex(raw.lineColor) || "#ffffff",
+    taglineColor: hex(raw.taglineColor) || "#ffffff",
     shapes: shapes,
     shapeShow: show,
     shapeCycle: flag(raw.shapeCycle, true),
     shapeSpin: flag(raw.shapeSpin, true),
     shapeWhere: where,
     shapeCycleSeconds: seconds,
+    shapeExtrude: flag(raw.shapeExtrude, false),
+    shapeTilt: flag(raw.shapeTilt, false),
+    shapeBevel: flag(raw.shapeBevel, false),
     collision: flag(raw.collision, true),
     collisionClear: flag(raw.collisionClear, true),
     orbs: flag(raw.orbs, true),
@@ -84,12 +102,37 @@
   };
   window.QAULITY_THEME = theme;
 
-  var root = document.documentElement;
-  root.style.setProperty("--stage-bg", theme.background);
-  theme.colors.forEach(function (color, index) {
-    root.style.setProperty("--theme-" + index, color);
-  });
-  root.style.setProperty("--theme-0", theme.colors[0]);
+  (function applyLayoutChrome() {
+    var layout = document.body && document.body.getAttribute("data-layout");
+    if (!layout) return;
+    var cfg = window.QAULITY_CONFIG || {};
+    var chatCfg = cfg.layoutChat || {};
+    var gameCfg = cfg.layoutGame || {};
+    var showChat = chatCfg[layout] !== false;
+    var showGame = gameCfg[layout] !== false;
+    var column = document.querySelector(".chat-column");
+    var well = document.querySelector(".game-well");
+    if (column) {
+      if (showChat) {
+        column.hidden = false;
+        column.removeAttribute("hidden");
+        document.body.classList.remove("no-chat");
+      } else {
+        column.hidden = true;
+        document.body.classList.add("no-chat");
+      }
+    }
+    if (well) {
+      if (showGame) {
+        well.hidden = false;
+        well.removeAttribute("hidden");
+        document.body.classList.remove("no-game");
+      } else {
+        well.hidden = true;
+        document.body.classList.add("no-game");
+      }
+    }
+  })();
 
   function rgba(color, alpha) {
     var n = parseInt(color.slice(1), 16);
@@ -98,6 +141,31 @@
     var b = n & 255;
     return "rgba(" + r + "," + g + "," + b + "," + alpha + ")";
   }
+
+  var root = document.documentElement;
+  var stageAlpha = Math.max(0, Math.min(100, theme.backgroundOpacity)) / 100;
+  root.style.setProperty(
+    "--stage-bg",
+    stageAlpha >= 1 ? theme.background : rgba(theme.background, stageAlpha)
+  );
+  function paletteAt(index) {
+    return theme.colors[index % theme.colors.length];
+  }
+  if (theme.useThemeColors) {
+    root.style.setProperty("--brand-name", paletteAt(0));
+    root.style.setProperty("--brand-mark", paletteAt(1));
+    root.style.setProperty("--brand-scene-name", paletteAt(2));
+    root.style.setProperty("--brand-tagline", paletteAt(3));
+  } else {
+    root.style.setProperty("--brand-name", theme.nameColor);
+    root.style.setProperty("--brand-mark", theme.markColor);
+    root.style.setProperty("--brand-scene-name", theme.sceneNameColor);
+    root.style.setProperty("--brand-tagline", theme.taglineColor);
+  }
+  theme.colors.forEach(function (color, index) {
+    root.style.setProperty("--theme-" + index, color);
+  });
+  root.style.setProperty("--theme-0", theme.colors[0]);
 
   function classic(list) {
     return list.length === 3 && list[0] === "#e06aa8" && list[1] === "#e2ac2b" && list[2] === "#49b7ef";

@@ -15,7 +15,7 @@ The pages listen on `127.0.0.1` only. They are not a public site.
 5. `musicSources` must match the VLC source names in OBS. The defaults are `LoFi` and `High Intensity`.
 6. Copy `deploy.local.example.json` to `deploy.local.json` and set `destination` to the folder OBS should use. Optional `obsWebsocket` holds the OBS WebSocket host, port, and password for the config GUI (not committed).
 7. Run `deploy.cmd`. That copies the pack, leaves an existing `config.json` alone, and refreshes `config.js` from it.
-8. In OBS, enable **Tools → WebSocket Server**. Open the config GUI (`config.cmd`), go to **OBS**, paste the WebSocket password, then with OBS open click **Create / update scenes**. That adds `Just Chatting`, `Be Right Back`, `Starting Soon`, and `Stream Ending` only when those names are missing.
+8. In OBS, enable **Tools → WebSocket Server**. Open the config GUI (`config.cmd`), go to **Setup → OBS**, paste the WebSocket password, then with OBS open click **Create / update scenes**. That adds only the scenes and sources enabled under **Scenes → Create in OBS** (layouts, `Alerts Scene`, Chat, Now Playing) when those names are missing. Existing OBS scenes are never deleted.
 9. Close OBS. In the config GUI click **Create / update script**. That registers `qaulity_obs.py` in the current scene collection (and removes old separate `chat_obs` / `alerts_obs` / `music_obs` entries). Open OBS again. If the Python path under **Tools → Scripts** is empty, set it to `python.exe` (`py -0p` in PowerShell prints the path).
 
 You can still add the script and click **Create starter scenes** from the script properties by hand if you prefer.
@@ -26,7 +26,7 @@ After you edit `config.json`, run `deploy.cmd` again, or select the script and c
 
 ## Two places to edit
 
-`config.json` is who you are, how the tools connect, the theme, credits copy, and alerts: channel name, Twitch login, YouTube channel, the optional API key, ports, music source names, chat hide lists, `theme`, `perks`, `credits`, and `alerts`. Use `config.cmd` or edit the file by hand. Full key reference: [CONFIG.md](CONFIG.md). Set `perks.enabled` to `false` to hide prize labels, edit `credits.cards` to show or rename each banner, change `credits.thanks` / `credits.soon` for the end message, and use `alerts` / `rewardAlerts` for card position, titles, hold time, and fireworks.
+`config.json` is who you are, how the tools connect, the theme, credits copy, and alerts: channel name, Twitch login, YouTube channel, the optional API key, ports, music source names, chat hide lists, `theme`, `perks`, `credits`, and `alerts`. Use `config.cmd` or edit the file by hand. Full key reference: [CONFIG.md](CONFIG.md). Set `perks.enabled` to `false` to hide prize labels and turn off reward alerts (the award line stays off too). Edit `credits.cards` to show or rename each banner, change `credits.thanks` / `credits.soon` for the end message, and use `alerts` / `rewardAlerts` for card position, titles, hold time, and fireworks.
 
 `theme` is the shared palette and the motion on Be Right Back, Starting Soon, Stream Ending, Just Chatting, and the Now Playing line. The defaults are the rose, gold, and blue look. After you edit it, run `deploy.cmd` again, or click **Restart services**, then refresh those browser sources.
 
@@ -34,13 +34,22 @@ After you edit `config.json`, run `deploy.cmd` again, or select the script and c
 | --- | --- |
 | `colors` | The palette. Borders, shapes, the wash, the soft circles, the dots, and Now Playing use this list. Up to 8. |
 | `colorWheel` | On, borders and shapes cycle through `colors`. Off, they stay on the first color. |
+| `useThemeColors` | On, lockup text uses the palette instead of the brand color fields. |
 | `background` | The frame color behind the layouts. |
-| `shapes` | `circle`, `square`, and `triangle`. An empty list turns shapes off. |
-| `shapeShow` | `individually` shows one shape at a time. `together` shows the list at once. `both` does each shape, then the mix. |
+| `backgroundOpacity` | How solid that frame is (`0`–`100`). Lower values show OBS layers behind the browser source. |
+| `nameColor` | Channel name color on the lockup scenes (ignored when `useThemeColors` is on). |
+| `markColor` | Color of the mark next to the name (for example `tv`). |
+| `sceneNameColor` | Color of the scene name (Be Right Back, Starting Soon, Stream Ending). |
+| `taglineColor` | Color of the tagline under the lockup. |
+| `shapes` | `circle`, `square`, `triangle`, `diamond`, `pentagon`, `hexagon`, `star`. An empty list turns shapes off. |
+| `shapeShow` | Sequence when cycling: `individually` = one kind at a time, `together` = all kinds at once, `both` = each kind then the mix. |
 | `shapeCycle` | On, the screen rotates through those sets. Off, it stays on the first set. |
 | `shapeSpin` | On, each shape turns. Off, it holds still. |
-| `shapeWhere` | `center` is the large pair behind the name. `float` is the smaller moving set. `both` uses both. |
+| `shapeWhere` | Which layers run: `center` = large shapes behind the name, `float` = small drifting shapes, `both` = large and small. |
 | `shapeCycleSeconds` | How long each set stays when `shapeCycle` is on. |
+| `shapeExtrude` | Offset stacked copies behind each wireframe for depth. Mix with tilt and bevel. |
+| `shapeTilt` | Perspective tip on the shape field. Mix with extrude and bevel. |
+| `shapeBevel` | Soft highlight/shadow rim on edges. Mix with extrude and tilt. |
 | `collision` | On, the moving shapes bounce off each other and split. Off, they pass through. |
 | `collisionClear` | On, a crowded screen clears the small pieces and sends in one large shape. Off, the pieces stay, and splitting stops at 36 so the page stays light. |
 | `orbs` | The soft blurry circles. |
@@ -49,7 +58,7 @@ After you edit `config.json`, run `deploy.cmd` again, or select the script and c
 | `motes` | The small drifting dots. |
 | `moteCount` | How many dots. |
 | `glow` | The broad color wash behind the frame. |
-| `nowPlaying` | `letters` walks the palette one letter at a time. `line` shifts the whole title together. `solid` uses the first color. `glow` holds the first color and pulses a colored shadow. |
+| `nowPlaying` | Title style: `letters` walks the palette per letter, `line` shifts the whole title, `solid` locks the title to the first color, `pulse` scales and brightens in a throb (and walks the palette when `colorWheel` is on). With `colorWheel` on, the progress fill still cycles the palette in every mode. |
 
 Preview the Now Playing line at `http://127.0.0.1:8767/now-playing.html?demo=1` while the script is running.
 
@@ -69,7 +78,7 @@ Finer layout still stays in CSS:
 | Script | `qaulity_obs.py` |
 | Just Chatting, Be Right Back, Starting Soon, Stream Ending | local files in `layouts/`, browser source **2560×1440** |
 | Chat | `http://127.0.0.1:8765/chat.html` |
-| Alerts | `http://127.0.0.1:8766/alert.html`, browser source **540×120** |
+| Alerts | `http://127.0.0.1:8766/alert.html`, full canvas (card size from `alerts.width` / `height`) |
 | Reward alert | `http://127.0.0.1:8765/rewardalert.html`, full canvas |
 | Credits | `http://127.0.0.1:8765/endscreen.html` |
 | Now playing | added by the script when a scene has `LoFi` or `High Intensity` |
@@ -79,6 +88,8 @@ Ports follow `config.json` when you change them. The table is the defaults.
 On a canvas smaller than 2560×1440, the starter button scales positions to the current canvas. The layout pages themselves are still drawn at 2560×1440.
 
 Chat is one browser source shared by the scenes, so the list survives a scene change. Leave **Shutdown source when not visible** and **Refresh browser when scene becomes active** unchecked on chat. Set **Page permissions** to **Read access to user information (current Scene Collection, Transitions)**. `Just Chatting`, `Be Right Back`, `Stream Ending`, and `BRB` keep lines up. Other scenes fade them after `messageLife` seconds (`messageFade` is the fade length).
+
+Use the **Scenes** tab in the config UI (or `scenes`, `chatEnabled`, `musicEnabled`, `layoutChat`, `layoutMusic`, `layoutGame` in `config.json`) to choose which layouts and sources Create / update scenes adds, and which chrome each layout shows. Off skips creation or hides that frame; existing OBS items stay. `layoutGame.justChatting` shows or hides the GAME well on Just Chatting.
 
 If a browser source is gray instead of transparent, set Custom CSS on that source:
 
@@ -188,7 +199,7 @@ On wait, send `That reward is still on cooldown.` On no, send `%reward.message%`
 
 ## Alerts
 
-Alerts are a separate browser source, **540×120**. The card fills that box, so move the source to put the alert where that scene needs it. The same box fits a 1080-wide vertical canvas. Streamer.bot changes the address when an event comes in. Connect OBS under **Servers/Clients**. In the config GUI **Streamer.bot** section, set the scene and source names, then **Download .sb** (or copy the import string) and Import in Streamer.bot. Actions land in group `Quality Stream Kit`. Defaults match starter scenes (`Just Chatting` / `Alerts`); older packs used `[NS] Alerts` / `Alerts-BrowserSource`.
+Alerts are a full-canvas browser source. Card size and position come from `alerts` in config (defaults 540×120 at 1010,180), so fireworks can bloom around the card. Streamer.bot changes the address when an event comes in. Connect OBS under **Servers/Clients**. In the config GUI **Setup → Streamer.bot** section, set the scene and source names, then **Download .sb** (or copy the import string) and Import in Streamer.bot. Actions land in group `Quality Stream Kit`. Defaults match starter scenes (`Alerts Scene` / `Alerts`); older packs used `[NS] Alerts` / `Alerts-BrowserSource`.
 
 The reward alert fills its browser source. The card drops from the top, bounces, and falls off the bottom. The card is 680px wide and stays centered, so on a 1080-wide vertical canvas it sits down the middle. The source is `RewardAlerts-BrowserSource`, full canvas, at `http://127.0.0.1:8765/rewardalert.html`. Match that source to the canvas. It listens for reward events on its own. Streamer.bot does not change this address.
 

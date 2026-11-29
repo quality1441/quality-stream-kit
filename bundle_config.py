@@ -13,10 +13,12 @@ EXAMPLE_PATH = os.path.join(ROOT, "config.example.json")
 BRAND_JS = os.path.join(ROOT, "config.js")
 
 DEFAULT_COLORS = ["#e06aa8", "#e2ac2b", "#49b7ef"]
-SHAPE_NAMES = ("circle", "square", "triangle")
+SHAPE_NAMES = ("circle", "square", "triangle", "diamond", "pentagon", "hexagon", "star")
+DEFAULT_SHAPES = ("circle", "square", "triangle")
 SHAPE_SHOWS = ("individually", "together", "both")
 SHAPE_WHERE = ("center", "float", "both")
-NOW_PLAYING = ("letters", "line", "solid", "glow")
+NOW_PLAYING = ("letters", "line", "solid", "pulse")
+NOW_PLAYING_ALIASES = {"glow": "pulse"}
 PERK_KEYS = ("bits", "donations", "gifts", "chat")
 DEFAULT_PERK_TITLES = {
     "bits": "VIP for the day",
@@ -112,6 +114,46 @@ DEFAULT_REWARD_ALERT_TITLES = {
     "gifts": "Most Gifted Today",
     "chat": "Most Comments Today",
 }
+LAYOUT_CHAT_KEYS = ("justChatting", "brb", "startingSoon", "streamEnding")
+DEFAULT_LAYOUT_CHAT = {
+    "justChatting": True,
+    "brb": True,
+    "startingSoon": True,
+    "streamEnding": True,
+}
+LAYOUT_MUSIC_KEYS = ("justChatting", "brb", "startingSoon", "streamEnding")
+DEFAULT_LAYOUT_MUSIC = {
+    "justChatting": True,
+    "brb": True,
+    "startingSoon": True,
+    "streamEnding": True,
+}
+LAYOUT_GAME_KEYS = ("justChatting",)
+DEFAULT_LAYOUT_GAME = {
+    "justChatting": True,
+}
+SCENE_KEYS = (
+    "justChatting",
+    "brb",
+    "startingSoon",
+    "streamEnding",
+    "alertsScene",
+)
+DEFAULT_SCENES = {
+    "justChatting": True,
+    "brb": True,
+    "startingSoon": True,
+    "streamEnding": True,
+    "alertsScene": True,
+}
+SCENE_NAME_BY_KEY = {
+    "justChatting": "Just Chatting",
+    "brb": "Be Right Back",
+    "startingSoon": "Starting Soon",
+    "streamEnding": "Stream Ending",
+    "alertsScene": "Alerts Scene",
+}
+SCENE_KEY_BY_NAME = {name: key for key, name in SCENE_NAME_BY_KEY.items()}
 
 DEFAULT_HIDE_NAMES = [
     "StreamElements",
@@ -215,7 +257,7 @@ def theme_from(data):
     shapes = []
     incoming_shapes = raw.get("shapes")
     if incoming_shapes is None:
-        shapes = list(SHAPE_NAMES)
+        shapes = list(DEFAULT_SHAPES)
     elif isinstance(incoming_shapes, list):
         for item in incoming_shapes:
             name = str(item or "").strip().lower()
@@ -229,6 +271,7 @@ def theme_from(data):
     if where not in SHAPE_WHERE:
         where = "both"
     playing = str(raw.get("nowPlaying") or "letters").strip().lower()
+    playing = NOW_PLAYING_ALIASES.get(playing, playing)
     if playing not in NOW_PLAYING:
         playing = "letters"
     try:
@@ -239,16 +282,42 @@ def theme_from(data):
     if seconds == int(seconds):
         seconds = int(seconds)
     background = _hex(raw.get("background")) or "#07080a"
+    try:
+        background_opacity = float(
+            raw.get("backgroundOpacity") if raw.get("backgroundOpacity") is not None else 100
+        )
+    except (TypeError, ValueError):
+        background_opacity = 100.0
+    background_opacity = max(0.0, min(background_opacity, 100.0))
+    if background_opacity == int(background_opacity):
+        background_opacity = int(background_opacity)
+    name_color = _hex(raw.get("nameColor")) or "#ffffff"
+    mark_color = _hex(raw.get("markColor")) or "#ffffff"
+    scene_name_color = (
+        _hex(raw.get("sceneNameColor"))
+        or _hex(raw.get("lineColor"))
+        or "#ffffff"
+    )
+    tagline_color = _hex(raw.get("taglineColor")) or "#ffffff"
     return {
         "colors": colors,
         "colorWheel": _flag(raw.get("colorWheel"), True),
+        "useThemeColors": _flag(raw.get("useThemeColors"), False),
         "background": background,
+        "backgroundOpacity": background_opacity,
+        "nameColor": name_color,
+        "markColor": mark_color,
+        "sceneNameColor": scene_name_color,
+        "taglineColor": tagline_color,
         "shapes": shapes,
         "shapeShow": show,
         "shapeCycle": _flag(raw.get("shapeCycle"), True),
         "shapeSpin": _flag(raw.get("shapeSpin"), True),
         "shapeWhere": where,
         "shapeCycleSeconds": seconds,
+        "shapeExtrude": _flag(raw.get("shapeExtrude"), False),
+        "shapeTilt": _flag(raw.get("shapeTilt"), False),
+        "shapeBevel": _flag(raw.get("shapeBevel"), False),
         "collision": _flag(raw.get("collision"), True),
         "collisionClear": _flag(raw.get("collisionClear"), True),
         "orbs": _flag(raw.get("orbs"), True),
@@ -384,11 +453,11 @@ def alerts_from(data):
 
 def streamer_bot_from(data):
     raw = data.get("streamerBot") if isinstance(data.get("streamerBot"), dict) else {}
-    scene = str(raw.get("alertScene") if raw.get("alertScene") is not None else "Just Chatting").strip()
+    scene = str(raw.get("alertScene") if raw.get("alertScene") is not None else "Alerts Scene").strip()
     source = str(raw.get("alertSource") if raw.get("alertSource") is not None else "Alerts").strip()
     return {
         "confirmed": _flag(raw.get("confirmed"), False),
-        "alertScene": scene or "Just Chatting",
+        "alertScene": scene or "Alerts Scene",
         "alertSource": source or "Alerts",
     }
 
@@ -444,6 +513,50 @@ def reward_alerts_from(data):
         "awardPrefix": prefix,
         "awardPerkSuffix": suffix,
     }
+
+
+def layout_chat_from(data):
+    raw = data.get("layoutChat") if isinstance(data.get("layoutChat"), dict) else {}
+    out = {}
+    for key in LAYOUT_CHAT_KEYS:
+        if key in raw:
+            out[key] = _flag(raw.get(key), True)
+        else:
+            out[key] = DEFAULT_LAYOUT_CHAT[key]
+    return out
+
+
+def layout_music_from(data):
+    raw = data.get("layoutMusic") if isinstance(data.get("layoutMusic"), dict) else {}
+    out = {}
+    for key in LAYOUT_MUSIC_KEYS:
+        if key in raw:
+            out[key] = _flag(raw.get(key), True)
+        else:
+            out[key] = DEFAULT_LAYOUT_MUSIC[key]
+    return out
+
+
+def layout_game_from(data):
+    raw = data.get("layoutGame") if isinstance(data.get("layoutGame"), dict) else {}
+    out = {}
+    for key in LAYOUT_GAME_KEYS:
+        if key in raw:
+            out[key] = _flag(raw.get(key), True)
+        else:
+            out[key] = DEFAULT_LAYOUT_GAME[key]
+    return out
+
+
+def scenes_from(data):
+    raw = data.get("scenes") if isinstance(data.get("scenes"), dict) else {}
+    out = {}
+    for key in SCENE_KEYS:
+        if key in raw:
+            out[key] = _flag(raw.get(key), True)
+        else:
+            out[key] = DEFAULT_SCENES[key]
+    return out
 
 
 def load():
@@ -538,6 +651,12 @@ def normalize(data):
         "messageFade": message_fade,
         "hideCommands": bool(data.get("hideCommands", True)),
         "hideNames": hide,
+        "chatEnabled": _flag(data.get("chatEnabled"), True),
+        "musicEnabled": _flag(data.get("musicEnabled"), True),
+        "scenes": scenes_from(data),
+        "layoutChat": layout_chat_from(data),
+        "layoutMusic": layout_music_from(data),
+        "layoutGame": layout_game_from(data),
         "theme": theme_from(data),
         "perks": perks_from(data),
         "credits": credits_from(data),
@@ -557,6 +676,8 @@ def write_brand_js():
         "channelMark": cfg["channelMark"],
         "tagline": cfg["tagline"],
         "theme": cfg["theme"],
+        "layoutChat": cfg["layoutChat"],
+        "layoutGame": cfg["layoutGame"],
         "perks": cfg["perks"],
         "credits": cfg["credits"],
         "alerts": cfg["alerts"],

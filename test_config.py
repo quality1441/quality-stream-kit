@@ -8,13 +8,22 @@ class ThemeConfigTest(unittest.TestCase):
         theme = bundle_config.normalize({})["theme"]
         self.assertEqual(theme["colors"], ["#e06aa8", "#e2ac2b", "#49b7ef"])
         self.assertTrue(theme["colorWheel"])
+        self.assertFalse(theme["useThemeColors"])
         self.assertEqual(theme["background"], "#07080a")
+        self.assertEqual(theme["backgroundOpacity"], 100)
+        self.assertEqual(theme["nameColor"], "#ffffff")
+        self.assertEqual(theme["markColor"], "#ffffff")
+        self.assertEqual(theme["sceneNameColor"], "#ffffff")
+        self.assertEqual(theme["taglineColor"], "#ffffff")
         self.assertEqual(theme["shapes"], ["circle", "square", "triangle"])
         self.assertEqual(theme["shapeShow"], "both")
         self.assertTrue(theme["shapeCycle"])
         self.assertTrue(theme["shapeSpin"])
         self.assertEqual(theme["shapeWhere"], "both")
         self.assertEqual(theme["shapeCycleSeconds"], 10)
+        self.assertFalse(theme["shapeExtrude"])
+        self.assertFalse(theme["shapeTilt"])
+        self.assertFalse(theme["shapeBevel"])
         self.assertTrue(theme["collision"])
         self.assertTrue(theme["collisionClear"])
         self.assertTrue(theme["orbs"])
@@ -24,6 +33,33 @@ class ThemeConfigTest(unittest.TestCase):
         self.assertEqual(theme["moteCount"], 22)
         self.assertTrue(theme["glow"])
         self.assertEqual(theme["nowPlaying"], "letters")
+
+    def test_scene_name_color_and_line_color_alias(self):
+        theme = bundle_config.normalize({
+            "theme": {"sceneNameColor": "#aabbcc"},
+        })["theme"]
+        self.assertEqual(theme["sceneNameColor"], "#aabbcc")
+        self.assertNotIn("lineColor", theme)
+        legacy = bundle_config.normalize({
+            "theme": {"lineColor": "#ccddee"},
+        })["theme"]
+        self.assertEqual(legacy["sceneNameColor"], "#ccddee")
+
+    def test_use_theme_colors_flag(self):
+        theme = bundle_config.normalize({
+            "theme": {"useThemeColors": True},
+        })["theme"]
+        self.assertTrue(theme["useThemeColors"])
+
+    def test_background_opacity(self):
+        theme = bundle_config.normalize({
+            "theme": {"backgroundOpacity": 40},
+        })["theme"]
+        self.assertEqual(theme["backgroundOpacity"], 40)
+        clamped = bundle_config.normalize({
+            "theme": {"backgroundOpacity": 140},
+        })["theme"]
+        self.assertEqual(clamped["backgroundOpacity"], 100)
 
     def test_empty_shapes_and_flags(self):
         theme = bundle_config.normalize({
@@ -52,8 +88,28 @@ class ThemeConfigTest(unittest.TestCase):
         self.assertTrue(theme["orbRandom"])
         self.assertFalse(theme["collision"])
         self.assertFalse(theme["collisionClear"])
-        self.assertEqual(theme["nowPlaying"], "glow")
+        self.assertEqual(theme["nowPlaying"], "pulse")
         self.assertEqual(theme["moteCount"], 80)
+
+    def test_extra_shapes_are_kept(self):
+        theme = bundle_config.normalize({
+            "theme": {
+                "shapes": ["star", "hexagon", "nope", "diamond", "star", "pentagon"],
+            }
+        })["theme"]
+        self.assertEqual(theme["shapes"], ["star", "hexagon", "diamond", "pentagon"])
+
+    def test_shape_depth_flags(self):
+        theme = bundle_config.normalize({
+            "theme": {
+                "shapeExtrude": True,
+                "shapeTilt": "on",
+                "shapeBevel": "yes",
+            }
+        })["theme"]
+        self.assertTrue(theme["shapeExtrude"])
+        self.assertTrue(theme["shapeTilt"])
+        self.assertTrue(theme["shapeBevel"])
 
     def test_perks_defaults_and_disable(self):
         perks = bundle_config.normalize({})["perks"]
@@ -80,10 +136,78 @@ class ThemeConfigTest(unittest.TestCase):
         self.assertEqual(clamped["messageLife"], 600)
         self.assertEqual(clamped["messageFade"], 0.05)
 
+    def test_layout_chat_defaults_and_flags(self):
+        defaults = bundle_config.normalize({})["layoutChat"]
+        self.assertEqual(
+            defaults,
+            {
+                "justChatting": True,
+                "brb": True,
+                "startingSoon": True,
+                "streamEnding": True,
+            },
+        )
+        custom = bundle_config.normalize({
+            "layoutChat": {
+                "brb": False,
+                "startingSoon": "off",
+                "justChatting": True,
+            }
+        })["layoutChat"]
+        self.assertTrue(custom["justChatting"])
+        self.assertFalse(custom["brb"])
+        self.assertFalse(custom["startingSoon"])
+        self.assertTrue(custom["streamEnding"])
+
+    def test_layout_game_defaults_and_flags(self):
+        defaults = bundle_config.normalize({})["layoutGame"]
+        self.assertEqual(defaults, {"justChatting": True})
+        custom = bundle_config.normalize({
+            "layoutGame": {"justChatting": False}
+        })["layoutGame"]
+        self.assertFalse(custom["justChatting"])
+
+    def test_scenes_chat_music_defaults_and_flags(self):
+        cfg = bundle_config.normalize({})
+        self.assertTrue(cfg["chatEnabled"])
+        self.assertTrue(cfg["musicEnabled"])
+        self.assertEqual(
+            cfg["scenes"],
+            {
+                "justChatting": True,
+                "brb": True,
+                "startingSoon": True,
+                "streamEnding": True,
+                "alertsScene": True,
+            },
+        )
+        self.assertEqual(
+            cfg["layoutMusic"],
+            {
+                "justChatting": True,
+                "brb": True,
+                "startingSoon": True,
+                "streamEnding": True,
+            },
+        )
+        custom = bundle_config.normalize({
+            "chatEnabled": False,
+            "musicEnabled": "off",
+            "scenes": {"brb": False, "alertsScene": False},
+            "layoutMusic": {"justChatting": False},
+        })
+        self.assertFalse(custom["chatEnabled"])
+        self.assertFalse(custom["musicEnabled"])
+        self.assertFalse(custom["scenes"]["brb"])
+        self.assertFalse(custom["scenes"]["alertsScene"])
+        self.assertTrue(custom["scenes"]["justChatting"])
+        self.assertFalse(custom["layoutMusic"]["justChatting"])
+        self.assertTrue(custom["layoutMusic"]["brb"])
+
     def test_streamer_bot_defaults(self):
         bot = bundle_config.normalize({})["streamerBot"]
         self.assertFalse(bot["confirmed"])
-        self.assertEqual(bot["alertScene"], "Just Chatting")
+        self.assertEqual(bot["alertScene"], "Alerts Scene")
         self.assertEqual(bot["alertSource"], "Alerts")
         custom = bundle_config.normalize({
             "streamerBot": {

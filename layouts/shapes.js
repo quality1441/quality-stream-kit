@@ -12,6 +12,13 @@
     collision: true,
     collisionClear: true
   };
+  const SVG_SHAPES = {
+    triangle: true,
+    diamond: true,
+    pentagon: true,
+    hexagon: true,
+    star: true
+  };
   const shapeNames = (look.shapes || []).slice();
   const forced = new URLSearchParams(location.search).get("shapes");
   host.dataset.show = look.shapeShow || "both";
@@ -20,6 +27,15 @@
   host.dataset.collision = look.collision ? "on" : "off";
   host.dataset.clear = look.collisionClear ? "on" : "off";
   host.dataset.where = look.shapeWhere || "both";
+  host.dataset.extrude = look.shapeExtrude ? "on" : "off";
+  host.dataset.tilt = look.shapeTilt ? "on" : "off";
+  host.dataset.bevel = look.shapeBevel ? "on" : "off";
+  const floatHostEarly = document.getElementById("floaters");
+  if (floatHostEarly) {
+    floatHostEarly.dataset.extrude = host.dataset.extrude;
+    floatHostEarly.dataset.tilt = host.dataset.tilt;
+    floatHostEarly.dataset.bevel = host.dataset.bevel;
+  }
   if (forced === "none" || !shapeNames.length) return;
 
   function buildModes() {
@@ -49,18 +65,55 @@
   }
   const bodies = [];
 
+  function regularPoints(sides, cx, cy, radius, startAngle) {
+    const pts = [];
+    for (let i = 0; i < sides; i += 1) {
+      const angle = startAngle + (i * Math.PI * 2) / sides;
+      pts.push(
+        (cx + Math.cos(angle) * radius).toFixed(1) + "," +
+        (cy + Math.sin(angle) * radius).toFixed(1)
+      );
+    }
+    return pts.join(" ");
+  }
+
+  function starPoints(cx, cy, outer, inner, tips) {
+    const pts = [];
+    for (let i = 0; i < tips * 2; i += 1) {
+      const radius = i % 2 === 0 ? outer : inner;
+      const angle = -Math.PI / 2 + (i * Math.PI) / tips;
+      pts.push(
+        (cx + Math.cos(angle) * radius).toFixed(1) + "," +
+        (cy + Math.sin(angle) * radius).toFixed(1)
+      );
+    }
+    return pts.join(" ");
+  }
+
+  function pointsFor(kind, pointDown) {
+    if (kind === "triangle") {
+      return pointDown ? "6,8 94,8 50,96" : "50,4 96,94 4,94";
+    }
+    if (kind === "diamond") return "50,4 96,50 50,96 4,50";
+    if (kind === "pentagon") return regularPoints(5, 50, 52, 44, -Math.PI / 2);
+    if (kind === "hexagon") return regularPoints(6, 50, 50, 44, 0);
+    if (kind === "star") return starPoints(50, 50, 46, 20, 5);
+    return "";
+  }
+
   function geo(kind, size, dur, reverse, lag, spinLag, pointDown) {
     const el = document.createElement("div");
-    el.className = "geo geo-" + kind + (reverse ? " reverse" : "");
+    const polyShape = !!SVG_SHAPES[kind];
+    el.className = "geo geo-" + kind + (polyShape ? " geo-poly" : "") + (reverse ? " reverse" : "");
     el.style.setProperty("--s", size + "px");
     el.style.setProperty("--dur", dur + "s");
     el.style.setProperty("--lag", lag);
     if (spinLag) el.style.setProperty("--spin-lag", spinLag);
-    if (kind === "triangle") {
+    if (polyShape) {
       const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
       svg.setAttribute("viewBox", "0 0 100 100");
       const poly = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
-      poly.setAttribute("points", pointDown ? "6,8 94,8 50,96" : "50,4 96,94 4,94");
+      poly.setAttribute("points", pointsFor(kind, pointDown));
       svg.appendChild(poly);
       el.appendChild(svg);
     }
@@ -79,7 +132,7 @@
     const w = (floatHost && floatHost.clientWidth) || 2560;
     const h = (floatHost && floatHost.clientHeight) || 1440;
     let wall = null;
-    if (stage && chat && stage.clientWidth) {
+    if (stage && chat && !chat.hidden && stage.clientWidth) {
       const scale = stage.getBoundingClientRect().width / stage.clientWidth || 1;
       const sr = stage.getBoundingClientRect();
       const cr = chat.getBoundingClientRect();
@@ -368,15 +421,35 @@
     } else if (kind === "triangle") {
       set.appendChild(center("triangle", 960, 44, false, "-8s"));
       set.appendChild(center("triangle", 1180, 62, true, "0s", "", true));
-    } else if (shapeNames.join() === "circle,square,triangle") {
+    } else if (kind === "diamond") {
+      set.appendChild(center("diamond", 900, 40, false, "0s"));
+      set.appendChild(center("diamond", 1140, 54, true, "-8s"));
+    } else if (kind === "pentagon") {
+      set.appendChild(center("pentagon", 920, 42, false, "0s"));
+      set.appendChild(center("pentagon", 1160, 56, true, "-8s"));
+    } else if (kind === "hexagon") {
+      set.appendChild(center("hexagon", 900, 40, false, "0s"));
+      set.appendChild(center("hexagon", 1140, 54, true, "-8s"));
+    } else if (kind === "star") {
+      set.appendChild(center("star", 920, 44, false, "0s"));
+      set.appendChild(center("star", 1160, 58, true, "-8s"));
+    } else if (kind === "mix" && shapeNames.join() === "circle,square,triangle") {
       set.appendChild(center("circle", 1160, 50, true, "0s"));
       set.appendChild(center("square", 840, 36, false, "-8s", "-4.5s"));
       set.appendChild(center("triangle", 1000, 46, true, "-16s"));
-    } else {
-      const sizes = [1160, 840, 1000];
-      const durs = [50, 36, 46];
+    } else if (kind === "mix") {
+      const sizes = [1160, 840, 1000, 900, 1040, 780, 1120];
+      const durs = [50, 36, 46, 40, 54, 38, 48];
       shapeNames.forEach(function (name, i) {
-        set.appendChild(center(name, sizes[i % 3], durs[i % 3], i % 2 === 0, (-8 * i) + "s", i ? (-4 * i) + "s" : "", name === "triangle" && i % 2 === 1));
+        set.appendChild(center(
+          name,
+          sizes[i % sizes.length],
+          durs[i % durs.length],
+          i % 2 === 0,
+          (-8 * i) + "s",
+          i ? (-4 * i) + "s" : "",
+          name === "triangle" && i % 2 === 1
+        ));
       });
     }
   }

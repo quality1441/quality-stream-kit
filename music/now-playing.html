@@ -45,6 +45,7 @@ html, body {
   font-family: Anton, Impact, sans-serif;
   font-size: clamp(22px, 2.2vw, 34px);
   line-height: 1.2;
+  --now-title: #f4efe4;
 }
 
 #now-playing[hidden] {
@@ -66,7 +67,7 @@ html, body {
   margin: 0;
   padding: 0 24px;
   overflow: hidden;
-  color: #f4efe4;
+  color: var(--now-title, #f4efe4);
   font-size: 1em;
   line-height: 1.2;
   letter-spacing: 0.08em;
@@ -76,12 +77,39 @@ html, body {
   text-overflow: ellipsis;
 }
 
+#now-playing-title .ch {
+  color: var(--ch, var(--now-title, #f4efe4));
+}
+
+#now-playing[data-effect="pulse"] #now-playing-title {
+  transform-origin: center center;
+  animation: now-pulse 1.35s ease-in-out infinite;
+}
+
+@keyframes now-pulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.82;
+    filter: brightness(1);
+  }
+  50% {
+    transform: scale(1.045);
+    opacity: 1;
+    filter: brightness(1.22);
+  }
+}
+
 #now-playing-title-ink {
   position: absolute;
   inset: 0;
   z-index: 2;
   color: #1a1408;
   clip-path: inset(0 calc(100% - var(--played, 0%)) 0 0);
+  text-shadow: none;
+  animation: none;
+  filter: none;
+  transform: none;
+  opacity: 1;
 }
 </style>
 </head>
@@ -96,6 +124,8 @@ html, body {
 <script src="/layouts/theme.js"></script>
 <script>
 var PREFIX = "Now Playing: ";
+var EFFECTS = ["letters", "line", "solid", "pulse"];
+var EFFECT_ALIASES = { glow: "pulse" };
 var row = document.getElementById("now-playing");
 var fill = document.getElementById("now-playing-fill");
 var title = document.getElementById("now-playing-title");
@@ -104,11 +134,37 @@ var signature = "";
 var anchor = null;
 var colorIndex = 0;
 var colorTrack = "";
+var titleTrack = "";
+var effectTrack = "";
 
 function themeColors() {
   var theme = window.QAULITY_THEME;
   if (theme && theme.colors && theme.colors.length) return theme.colors;
   return ["#e06aa8", "#e2ac2b", "#49b7ef"];
+}
+
+function colorWheelOn() {
+  var theme = window.QAULITY_THEME;
+  return !theme || theme.colorWheel !== false;
+}
+
+function normalizeEffect(value) {
+  var mode = String(value || "").trim().toLowerCase();
+  if (EFFECT_ALIASES[mode]) mode = EFFECT_ALIASES[mode];
+  return EFFECTS.indexOf(mode) >= 0 ? mode : "";
+}
+
+function effectMode() {
+  var query = normalizeEffect(new URLSearchParams(location.search).get("effect"));
+  if (query) return query;
+  var theme = window.QAULITY_THEME;
+  var mode = normalizeEffect(theme && theme.nowPlaying);
+  return mode || "letters";
+}
+
+function wheelStep(periodMs, colors) {
+  if (!colorWheelOn() || colors.length < 2) return 0;
+  return Math.floor(performance.now() / periodMs) % colors.length;
 }
 
 function labelFor(items) {
@@ -117,6 +173,17 @@ function labelFor(items) {
     if (items[n].title) names.push(items[n].title);
   }
   return PREFIX + names.join(" · ");
+}
+
+function paintLetters(label, colors, shift) {
+  title.textContent = "";
+  for (var i = 0; i < label.length; i += 1) {
+    var span = document.createElement("span");
+    span.className = "ch";
+    span.textContent = label.charAt(i);
+    span.style.setProperty("--ch", colors[(i + shift) % colors.length]);
+    title.appendChild(span);
+  }
 }
 
 function paint() {
@@ -131,15 +198,56 @@ function paint() {
   if (duration > 0 && position > duration) position = duration;
   var played = duration > 0 ? Math.max(0, Math.min(1, position / duration)) : 0;
   var label = labelFor(anchor.items);
+  var colors = themeColors();
+  var mode = effectMode();
+  var wheel = colorWheelOn() && colors.length > 1;
+  row.dataset.effect = mode;
+
   if (label !== colorTrack) {
-    if (colorTrack) colorIndex = (colorIndex + 1) % themeColors().length;
+    if (colorTrack) colorIndex = (colorIndex + 1) % colors.length;
     colorTrack = label;
-    fill.style.background = themeColors()[colorIndex];
   }
-  if (title.textContent !== label) {
-    title.textContent = label;
-    ink.textContent = label;
+  // Progress fill keeps walking the palette while Color wheel is on.
+  var fillStep = wheel ? wheelStep(1600, colors) : colorIndex % colors.length;
+  fill.style.background = colors[fillStep];
+
+  title.style.textShadow = "";
+
+  if (mode === "letters") {
+    var shift = wheel ? wheelStep(420, colors) : 0;
+    if (label !== titleTrack || mode !== effectTrack || title.dataset.shift !== String(shift)) {
+      paintLetters(label, colors, shift);
+      title.dataset.shift = String(shift);
+      titleTrack = label;
+      effectTrack = mode;
+    }
+  } else if (mode === "line") {
+    var step = wheel ? wheelStep(900, colors) : 0;
+    row.style.setProperty("--now-title", colors[step]);
+    if (label !== titleTrack || mode !== effectTrack) {
+      title.textContent = label;
+      titleTrack = label;
+      effectTrack = mode;
+    }
+  } else if (mode === "solid") {
+    row.style.setProperty("--now-title", colors[0]);
+    if (label !== titleTrack || mode !== effectTrack) {
+      title.textContent = label;
+      titleTrack = label;
+      effectTrack = mode;
+    }
+  } else {
+    // Pulse: scale/brightness throb, color walks the palette when Color wheel is on.
+    var pulseColor = colors[wheel ? wheelStep(1200, colors) : 0];
+    row.style.setProperty("--now-title", pulseColor);
+    if (label !== titleTrack || mode !== effectTrack) {
+      title.textContent = label;
+      titleTrack = label;
+      effectTrack = mode;
+    }
   }
+
+  if (ink.textContent !== label) ink.textContent = label;
   var percent = (played * 100) + "%";
   fill.style.width = percent;
   row.style.setProperty("--played", percent);

@@ -8,7 +8,7 @@ You can edit it with the GUI (`config.cmd`) or by hand. After a manual edit, run
 
 ## GUI
 
-Double-click `config.cmd` (or run `python config_gui.py`). It opens a local page, edits `config.json`, refreshes `config.js`, and previews layouts (including Credits). Checkboxes overlay chat, alert, reward alert, and now playing on the selected layout. Close the terminal window to stop.
+Double-click `config.cmd` (or run `python config_gui.py`). It opens a local page, edits `config.json`, refreshes `config.js`, and previews layouts (including Credits). The UI is grouped by Brand / Look / Scenes / Chat / Alerts / End of stream / Setup (`config.json` keys are unchanged). Checkboxes overlay chat, alert, reward alert, and now playing on the selected layout. Close the terminal window to stop.
 
 ## Apply changes
 
@@ -40,6 +40,12 @@ If you only use the GUI in this repo folder and then deploy, run `deploy.cmd` so
 | `messageFade` | number | `0.8` | Seconds for the fade-out (`0.05`–`10`). |
 | `hideCommands` | bool | `true` | Hide chat lines that start with `!`. |
 | `hideNames` | string[] | bot list in the example | Display names dropped from chat. |
+| `chatEnabled` | bool | `true` | Master switch for the shared Chat browser source on new starter scenes. |
+| `musicEnabled` | bool | `true` | Master switch for the Now Playing bar on new starter scenes. |
+| `scenes` | object | all `true` | Create-in-OBS flags: `justChatting`, `brb`, `startingSoon`, `streamEnding`, `alertsScene`. `false` skips creating that scene (existing OBS scenes are not deleted). |
+| `layoutChat` | object | all `true` | Per-layout chat column: `justChatting`, `brb`, `startingSoon`, `streamEnding`. `false` hides that frame. New starter scenes also skip the Chat source when off (and when `chatEnabled` is false). |
+| `layoutMusic` | object | all `true` | Per-layout Now Playing: same keys as `layoutChat`. New starter scenes skip Now Playing when off (and when `musicEnabled` is false). |
+| `layoutGame` | object | `justChatting: true` | Just Chatting game well. `layoutGame.justChatting: false` hides the GAME box. |
 | `theme` | object | see below | Shared palette and motion. |
 | `perks` | object | see below | Credits perk labels and `!perks` text. |
 | `credits` | object | see below | Credits card on/off, titles, and end lines. |
@@ -57,7 +63,7 @@ The config GUI can build a Streamer.bot import (`.sb` / import string) under gro
 | Key | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `confirmed` | bool | `false` | Set true in the config GUI after OBS is linked and the alert pack is imported. Alert preview Fire stays off until this is true. |
-| `alertScene` | string | `Just Chatting` | OBS scene name for Set Browser Source URL (starter pack puts `Alerts` on each layout scene). |
+| `alertScene` | string | `Alerts Scene` | OBS scene name for Set Browser Source URL (starter pack adds `Alerts Scene` with source `Alerts`, also on each layout). |
 | `alertSource` | string | `Alerts` | OBS browser source name to retarget. |
 
 ## `theme`
@@ -68,13 +74,22 @@ Used by the scene layouts and (for colors) the Now Playing strip.
 | --- | --- | --- | --- |
 | `colors` | string[] | `#e06aa8`, `#e2ac2b`, `#49b7ef` | Hex colors (`#rgb` or `#rrggbb`). Up to 8. |
 | `colorWheel` | bool | `true` | Borders and shapes cycle through `colors`. Off keeps the first color. |
-| `background` | string | `#07080a` | Stage / frame background. |
-| `shapes` | string[] | `circle`, `square`, `triangle` | Allowed: `circle`, `square`, `triangle`. Empty list turns shapes off. |
-| `shapeShow` | string | `both` | `individually`, `together`, or `both`. |
+| `useThemeColors` | bool | `false` | When on, lockup text colors come from the palette (name, mark, scene name, tagline) instead of the brand color fields. |
+| `background` | string | `#07080a` | Stage / frame background color. |
+| `backgroundOpacity` | number | `100` | Stage background opacity (`0`–`100`). Below 100 lets OBS layers behind the browser source show through. |
+| `nameColor` | string | `#ffffff` | Channel name color on BRB / Starting Soon / Stream Ending. Ignored when `useThemeColors` is on. |
+| `markColor` | string | `#ffffff` | Channel mark beside the name. Ignored when `useThemeColors` is on. |
+| `sceneNameColor` | string | `#ffffff` | Scene name under the channel name (Be Right Back, Starting Soon, Stream Ending). Ignored when `useThemeColors` is on. |
+| `taglineColor` | string | `#ffffff` | Tagline under the lockup. Ignored when `useThemeColors` is on. |
+| `shapes` | string[] | `circle`, `square`, `triangle` | Allowed: `circle`, `square`, `triangle`, `diamond`, `pentagon`, `hexagon`, `star`. Empty list turns shapes off. |
+| `shapeShow` | string | `both` | Sequence: `individually` = one kind at a time, `together` = all kinds at once, `both` = each kind then the mix. |
 | `shapeCycle` | bool | `true` | Rotate through shape sets. |
 | `shapeSpin` | bool | `true` | Spin each shape. |
-| `shapeWhere` | string | `both` | `center`, `float`, or `both`. |
+| `shapeWhere` | string | `both` | `center` = large behind the name, `float` = small drifting, `both` = large and small. |
 | `shapeCycleSeconds` | number | `10` | Dwell time per set (`2`–`120`) when cycle is on. |
+| `shapeExtrude` | bool | `false` | Extruded wireframe depth. Combines with tilt and bevel. |
+| `shapeTilt` | bool | `false` | Perspective tilt. Combines with extrude and bevel. |
+| `shapeBevel` | bool | `false` | Soft beveled rim. Combines with extrude and tilt. |
 | `collision` | bool | `true` | Moving shapes bounce and split. |
 | `collisionClear` | bool | `true` | Crowded floaters clear and send one large shape. Off stops splits at 36. |
 | `orbs` | bool | `true` | Soft blur circles. |
@@ -83,7 +98,7 @@ Used by the scene layouts and (for colors) the Now Playing strip.
 | `motes` | bool | `true` | Small drifting dots. |
 | `moteCount` | int | `22` | Dot count (`0`–`80`). |
 | `glow` | bool | `true` | Broad color wash behind the frame. |
-| `nowPlaying` | string | `letters` | `letters`, `line`, `solid`, or `glow`. Stored and validated; wire-up in the now-playing UIs can follow later. |
+| `nowPlaying` | string | `letters` | Title mode: `letters`, `line`, `solid` (title stays on first color), or `pulse` (scale/brightness throb). `glow` is accepted as an alias for `pulse`. With `colorWheel` on, the progress fill cycles the palette in every mode; `letters` / `line` / `pulse` also walk title colors. |
 
 ## `perks`
 
@@ -91,7 +106,7 @@ Shown on the credits banners (`perk: …`) and used in chat reward announcements
 
 | Key | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `enabled` | bool | `true` | Off: no perk labels on credits, no reward announcements, `!perks` says perks are off. |
+| `enabled` | bool | `true` | Off: no perk labels on credits, no reward alerts or chat reward announcements, `!perks` says perks are off. |
 | `titles.bits` | string | `VIP for the day` | Bits leader prize. Empty hides that seat while others stay on. |
 | `titles.donations` | string | `Voice changer` | Donations leader prize. |
 | `titles.gifts` | string | `Background effect` | Gifts leader prize. |
@@ -125,16 +140,16 @@ Controls which ending-credits banners appear, their kickers, and the closing lin
 
 Each `cards.*` entry is `{ "enabled": true, "title": "…" }`. A bare `false` disables that card. A bare string sets the title and leaves it enabled. Prize text on a card still comes from `perks`.
 
-Reward alerts use the same seat titles: `credits.cards.{bits,donations,gifts,chat}.title` for the kicker and `perks.titles.*` for the awarded line. Turning a seat’s card or perk off also stops that reward alert.
+Reward alerts use the same seat titles: `credits.cards.{bits,donations,gifts,chat}.title` for the kicker and `perks.titles.*` for the awarded line. `perks.enabled: false` turns reward alerts off entirely (no award line, no Fire preview). Turning a seat’s card off, or clearing that seat’s perk title, also stops that seat’s reward alert.
 
 ## `alerts`
 
-Streamer.bot alert card (`alert.html`). Position is used by the config preview overlay and by **Create starter scenes** for new alert sources.
+Streamer.bot alert card (`alert.html`). The OBS browser source is full canvas; `x` / `y` / `width` / `height` place and size the card (same idea as reward alerts) so fireworks can draw around it.
 
 | Key | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `x` / `y` | int | `1010` / `180` | Top-left on the 2560×1440 canvas. |
-| `width` / `height` | int | `540` / `120` | Browser source size. |
+| `x` / `y` | int | `1010` / `180` | Top-left of the card on the 2560×1440 canvas. |
+| `width` / `height` | int | `540` / `120` | Card size (not the browser source size). |
 | `enter` | string | `pop` | Appear style: `fade`, `pop`, `bounce`, `slideUp`, `slideDown`, `slideLeft`, `slideRight`, `drop`, `fall`. |
 | `exit` | string | `fade` | Leave style: same set as `enter` (`drop` and `fall` both allowed either way). |
 | `enterMs` | int | `420` | Appear animation length. |
@@ -144,7 +159,7 @@ Streamer.bot alert card (`alert.html`). Position is used by the config preview o
 | `fireworksOn` | string[] | `raid`, `resub`, `gift` | Which alert kinds get fireworks when the master switch is on. |
 | `titles.*` | string | see example | Kicker text per kind. `followYoutube` is the YouTube follow line. |
 
-Existing OBS alert sources keep their old size/position until you move them or recreate scenes.
+**Create / update scenes** resizes an existing `Alerts` source to full canvas and pins it at 0,0 so fireworks are not clipped. Card position still comes from these keys.
 
 ## `rewardAlerts`
 
@@ -180,7 +195,7 @@ The awarded command name still comes from `perks.titles`.
   "youtubeApiKey": "",
   "streamerBot": {
     "confirmed": false,
-    "alertScene": "Just Chatting",
+    "alertScene": "Alerts Scene",
     "alertSource": "Alerts"
   },
   "ports": {
@@ -193,17 +208,50 @@ The awarded command name still comes from `perks.titles`.
   "messageLife": 30,
   "messageFade": 0.8,
   "hideCommands": true,
+  "chatEnabled": true,
+  "musicEnabled": true,
+  "scenes": {
+    "justChatting": true,
+    "brb": true,
+    "startingSoon": true,
+    "streamEnding": true,
+    "alertsScene": true
+  },
+  "layoutChat": {
+    "justChatting": true,
+    "brb": true,
+    "startingSoon": true,
+    "streamEnding": true
+  },
+  "layoutMusic": {
+    "justChatting": true,
+    "brb": true,
+    "startingSoon": true,
+    "streamEnding": true
+  },
+  "layoutGame": {
+    "justChatting": true
+  },
   "hideNames": ["Nightbot", "StreamElements"],
   "theme": {
     "colors": ["#e06aa8", "#e2ac2b", "#49b7ef"],
     "colorWheel": true,
+    "useThemeColors": false,
     "background": "#07080a",
+    "backgroundOpacity": 100,
+    "nameColor": "#ffffff",
+    "markColor": "#ffffff",
+    "sceneNameColor": "#ffffff",
+    "taglineColor": "#ffffff",
     "shapes": ["circle", "square", "triangle"],
     "shapeShow": "both",
     "shapeCycle": true,
     "shapeSpin": true,
     "shapeWhere": "both",
     "shapeCycleSeconds": 10,
+    "shapeExtrude": false,
+    "shapeTilt": false,
+    "shapeBevel": false,
     "collision": true,
     "collisionClear": true,
     "orbs": true,

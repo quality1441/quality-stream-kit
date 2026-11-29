@@ -8,7 +8,7 @@
   "youtubeApiKey": "",
   "streamerBot": {
     "confirmed": false,
-    "alertScene": "Just Chatting",
+    "alertScene": "Alerts Scene",
     "alertSource": "Alerts"
   },
   "ports": {
@@ -21,6 +21,30 @@
   "messageLife": 30,
   "messageFade": 0.8,
   "hideCommands": true,
+  "chatEnabled": true,
+  "musicEnabled": true,
+  "scenes": {
+    "justChatting": true,
+    "brb": true,
+    "startingSoon": true,
+    "streamEnding": true,
+    "alertsScene": true
+  },
+  "layoutChat": {
+    "justChatting": true,
+    "brb": true,
+    "startingSoon": true,
+    "streamEnding": true
+  },
+  "layoutMusic": {
+    "justChatting": true,
+    "brb": true,
+    "startingSoon": true,
+    "streamEnding": true
+  },
+  "layoutGame": {
+    "justChatting": true
+  },
   "hideNames": [
     "StreamElements",
     "Streamlabs",
@@ -53,13 +77,22 @@
   "theme": {
     "colors": ["#e06aa8", "#e2ac2b", "#49b7ef"],
     "colorWheel": true,
+    "useThemeColors": false,
     "background": "#07080a",
+    "backgroundOpacity": 100,
+    "nameColor": "#ffffff",
+    "markColor": "#ffffff",
+    "sceneNameColor": "#ffffff",
+    "taglineColor": "#ffffff",
     "shapes": ["circle", "square", "triangle"],
     "shapeShow": "both",
     "shapeCycle": true,
     "shapeSpin": true,
     "shapeWhere": "both",
     "shapeCycleSeconds": 10,
+    "shapeExtrude": false,
+    "shapeTilt": false,
+    "shapeBevel": false,
     "collision": true,
     "collisionClear": true,
     "orbs": true,

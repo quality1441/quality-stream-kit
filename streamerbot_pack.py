@@ -132,7 +132,7 @@ def delay_ms_from_config(cfg: dict[str, Any]) -> int:
 def _alert_base(cfg: dict[str, Any]) -> tuple[str, str, int, str]:
     bot = cfg.get("streamerBot") if isinstance(cfg.get("streamerBot"), dict) else {}
     ports = cfg.get("ports") if isinstance(cfg.get("ports"), dict) else {}
-    scene = str(bot.get("alertScene") or "Just Chatting").strip() or "Just Chatting"
+    scene = str(bot.get("alertScene") or "Alerts Scene").strip() or "Alerts Scene"
     source = str(bot.get("alertSource") or "Alerts").strip() or "Alerts"
     try:
         port = int(ports.get("alerts") or 8766)

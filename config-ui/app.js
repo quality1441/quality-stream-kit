@@ -31,12 +31,21 @@
   var btnObsScenes = document.getElementById("btn-obs-scenes");
   var btnObsScript = document.getElementById("btn-obs-script");
   var btnObsSaveWs = document.getElementById("btn-obs-save-ws");
+  var btnScenesGotoObs = document.getElementById("btn-scenes-goto-obs");
+  var obsPollTimer = null;
+  var btnSave = document.getElementById("btn-save");
+  var btnReset = document.getElementById("btn-reset");
+  var sectionNav = document.getElementById("section-nav");
+  var formDirtyHint = document.getElementById("form-dirty-hint");
+  var formScroll = form.querySelector(".form-scroll");
   var handleAlert = document.getElementById("handle-alert");
   var handleReward = document.getElementById("handle-reward");
   var sbUrlList = document.getElementById("sb-alert-urls");
   var alertsSbGate = document.getElementById("alerts-sb-gate");
+  var savedSnapshot = "";
+  var suppressDirty = false;
   var SB_ALERT_DISABLED =
-    "Streamer.bot is not marked ready yet. Open the Streamer.bot section, wire alert actions, then check Streamer.bot ready.";
+    "Streamer.bot is not marked ready yet. Open Setup, wire alert actions under Streamer.bot, then check Streamer.bot ready.";
   var SB_ALERT_EVENTS = [
     {
       label: "Twitch Follow",
@@ -169,7 +178,9 @@
       },
     },
   ];
-  var swatches = document.getElementById("color-swatches");
+  var paletteList = document.getElementById("palette-list");
+  var btnPaletteAdd = document.getElementById("btn-palette-add");
+  var PALETTE_MAX = 8;
   var bust = Date.now();
   var previewScale = 1;
   var CANVAS_W = 2560;
@@ -247,28 +258,164 @@
     });
   }
 
-  function paintSwatches(colors) {
-    swatches.innerHTML = "";
-    (colors || []).forEach(function (color) {
-      var dot = document.createElement("span");
-      dot.className = "swatch";
-      dot.style.background = color;
-      dot.title = color;
-      swatches.appendChild(dot);
+  function normalizeHex(value, fallback) {
+    var text = String(value || "").trim();
+    var fallbackHex = fallback || "#e06aa8";
+    if (/^#[0-9a-fA-F]{6}$/.test(text)) return "#" + text.slice(1).toLowerCase();
+    if (/^[0-9a-fA-F]{6}$/.test(text)) return "#" + text.toLowerCase();
+    if (/^#[0-9a-fA-F]{3}$/.test(text)) {
+      return (
+        "#" +
+        text
+          .slice(1)
+          .split("")
+          .map(function (ch) {
+            return ch + ch;
+          })
+          .join("")
+          .toLowerCase()
+      );
+    }
+    return fallbackHex;
+  }
+
+  function paletteColorsFromDom() {
+    if (!paletteList) return lines(get("theme.colors").value);
+    return Array.prototype.map.call(
+      paletteList.querySelectorAll("[data-palette-color]"),
+      function (input) {
+        return normalizeHex(input.value, "#e06aa8");
+      }
+    );
+  }
+
+  function syncPaletteStore() {
+    fillLines("theme.colors", paletteColorsFromDom());
+    if (btnPaletteAdd) {
+      btnPaletteAdd.disabled = paletteColorsFromDom().length >= PALETTE_MAX;
+    }
+    if (!suppressDirty) syncDirtyUi();
+  }
+
+  function renderPalette(colors) {
+    if (!paletteList) return;
+    var list = (colors && colors.length ? colors : ["#e06aa8", "#e2ac2b", "#49b7ef"]).slice(
+      0,
+      PALETTE_MAX
+    );
+    paletteList.replaceChildren();
+    list.forEach(function (color, index) {
+      var hex = normalizeHex(color, "#e06aa8");
+      var row = document.createElement("div");
+      row.className = "palette-row";
+
+      var picker = document.createElement("input");
+      picker.type = "color";
+      picker.value = hex;
+      picker.setAttribute("data-palette-color", "1");
+      picker.setAttribute("aria-label", "Palette color " + (index + 1));
+
+      var text = document.createElement("input");
+      text.type = "text";
+      text.className = "palette-hex";
+      text.spellcheck = false;
+      text.value = hex;
+      text.setAttribute("aria-label", "Palette hex " + (index + 1));
+
+      var remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "btn ghost tiny";
+      remove.textContent = "Remove";
+      remove.addEventListener("click", function () {
+        row.remove();
+        syncPaletteStore();
+      });
+
+      picker.addEventListener("input", function () {
+        text.value = picker.value;
+        syncPaletteStore();
+      });
+      text.addEventListener("change", function () {
+        var next = normalizeHex(text.value, picker.value);
+        picker.value = next;
+        text.value = next;
+        syncPaletteStore();
+      });
+
+      row.appendChild(picker);
+      row.appendChild(text);
+      row.appendChild(remove);
+      paletteList.appendChild(row);
+    });
+    syncPaletteStore();
+  }
+
+  function syncColorPickers() {
+    Array.prototype.forEach.call(document.querySelectorAll("[data-color-for]"), function (picker) {
+      var name = picker.getAttribute("data-color-for");
+      var fallback = picker.getAttribute("data-color-fallback") || "#ffffff";
+      var field = get(name);
+      if (!field) return;
+      picker.value = normalizeHex(field.value, fallback);
+    });
+  }
+
+  function syncBrandColorLock() {
+    var box = get("theme.useThemeColors");
+    var locked = !!(box && box.checked);
+    Array.prototype.forEach.call(document.querySelectorAll("[data-brand-color]"), function (label) {
+      label.classList.toggle("is-locked", locked);
+      Array.prototype.forEach.call(label.querySelectorAll("input"), function (input) {
+        input.disabled = locked;
+      });
+    });
+  }
+
+  function bindColorPickers() {
+    Array.prototype.forEach.call(document.querySelectorAll("[data-color-for]"), function (picker) {
+      if (picker.dataset.bound === "1") return;
+      picker.dataset.bound = "1";
+      var name = picker.getAttribute("data-color-for");
+      var fallback = picker.getAttribute("data-color-fallback") || "#ffffff";
+      var field = get(name);
+      if (!field) return;
+
+      picker.addEventListener("input", function () {
+        setValue(name, picker.value);
+        syncDirtyUi();
+      });
+
+      field.addEventListener("change", function () {
+        var next = normalizeHex(field.value, fallback);
+        field.value = next;
+        picker.value = next;
+        syncDirtyUi();
+      });
     });
   }
 
   function applyConfig(cfg) {
+    suppressDirty = true;
     setValue("channelName", cfg.channelName);
     setValue("channelMark", cfg.channelMark);
     fillLines("tagline", cfg.tagline);
+    var themeEarly = cfg.theme || {};
+    setValue("theme.useThemeColors", !!themeEarly.useThemeColors);
+    setValue("theme.nameColor", themeEarly.nameColor || "#ffffff");
+    setValue("theme.markColor", themeEarly.markColor || "#ffffff");
+    setValue(
+      "theme.sceneNameColor",
+      themeEarly.sceneNameColor || themeEarly.lineColor || "#ffffff"
+    );
+    setValue("theme.taglineColor", themeEarly.taglineColor || "#ffffff");
+    syncBrandColorLock();
     setValue("host", cfg.host || "127.0.0.1");
     setValue("twitchChannel", cfg.twitchChannel);
     setValue("youtubeChannelId", cfg.youtubeChannelId);
     setValue("youtubeApiKey", cfg.youtubeApiKey);
     var streamerBot = cfg.streamerBot || {};
     setValue("streamerBot.confirmed", !!streamerBot.confirmed);
-    setValue("streamerBot.alertScene", streamerBot.alertScene || "Just Chatting");
+    setValue("streamerBot.alertScene", streamerBot.alertScene || "Alerts Scene");
     setValue("streamerBot.alertSource", streamerBot.alertSource || "Alerts");
     setValue("ports.chat", cfg.ports.chat);
     setValue("ports.alerts", cfg.ports.alerts);
@@ -279,17 +426,46 @@
     setValue("messageFade", cfg.messageFade);
     setValue("hideCommands", cfg.hideCommands);
     fillLines("hideNames", cfg.hideNames);
+    setValue("chatEnabled", cfg.chatEnabled !== false);
+    setValue("musicEnabled", cfg.musicEnabled !== false);
+    var scenes = cfg.scenes || {};
+    setValue("scenes.justChatting", scenes.justChatting !== false);
+    setValue("scenes.brb", scenes.brb !== false);
+    setValue("scenes.startingSoon", scenes.startingSoon !== false);
+    setValue("scenes.streamEnding", scenes.streamEnding !== false);
+    setValue("scenes.alertsScene", scenes.alertsScene !== false);
+    var layoutChat = cfg.layoutChat || {};
+    setValue("layoutChat.justChatting", layoutChat.justChatting !== false);
+    setValue("layoutChat.brb", layoutChat.brb !== false);
+    setValue("layoutChat.startingSoon", layoutChat.startingSoon !== false);
+    setValue("layoutChat.streamEnding", layoutChat.streamEnding !== false);
+    var layoutMusic = cfg.layoutMusic || {};
+    setValue("layoutMusic.justChatting", layoutMusic.justChatting !== false);
+    setValue("layoutMusic.brb", layoutMusic.brb !== false);
+    setValue("layoutMusic.startingSoon", layoutMusic.startingSoon !== false);
+    setValue("layoutMusic.streamEnding", layoutMusic.streamEnding !== false);
+    var layoutGame = cfg.layoutGame || {};
+    setValue("layoutGame.justChatting", layoutGame.justChatting !== false);
+    syncSceneDependents();
 
     var theme = cfg.theme || {};
     fillLines("theme.colors", theme.colors);
-    paintSwatches(theme.colors);
+    renderPalette(theme.colors);
     setValue("theme.background", theme.background);
+    setValue(
+      "theme.backgroundOpacity",
+      theme.backgroundOpacity == null ? 100 : theme.backgroundOpacity
+    );
+    syncColorPickers();
     setValue("theme.colorWheel", theme.colorWheel);
     setValue("theme.glow", theme.glow);
     setValue("theme.orbs", theme.orbs);
     setValue("theme.motes", theme.motes);
     setValue("theme.shapeCycle", theme.shapeCycle);
     setValue("theme.shapeSpin", theme.shapeSpin);
+    setValue("theme.shapeExtrude", theme.shapeExtrude);
+    setValue("theme.shapeTilt", theme.shapeTilt);
+    setValue("theme.shapeBevel", theme.shapeBevel);
     setValue("theme.collision", theme.collision);
     setValue("theme.collisionClear", theme.collisionClear);
     setValue("theme.orbRandom", theme.orbRandom);
@@ -396,6 +572,8 @@
     });
     syncPosHandles();
     refreshStreamerBotUi();
+    suppressDirty = false;
+    markClean();
   }
 
   function readConfig() {
@@ -424,15 +602,48 @@
       messageFade: Number(get("messageFade").value),
       hideCommands: get("hideCommands").checked,
       hideNames: lines(get("hideNames").value),
+      chatEnabled: get("chatEnabled").checked,
+      musicEnabled: get("musicEnabled").checked,
+      scenes: {
+        justChatting: get("scenes.justChatting").checked,
+        brb: get("scenes.brb").checked,
+        startingSoon: get("scenes.startingSoon").checked,
+        streamEnding: get("scenes.streamEnding").checked,
+        alertsScene: get("scenes.alertsScene").checked,
+      },
+      layoutChat: {
+        justChatting: get("layoutChat.justChatting").checked,
+        brb: get("layoutChat.brb").checked,
+        startingSoon: get("layoutChat.startingSoon").checked,
+        streamEnding: get("layoutChat.streamEnding").checked,
+      },
+      layoutMusic: {
+        justChatting: get("layoutMusic.justChatting").checked,
+        brb: get("layoutMusic.brb").checked,
+        startingSoon: get("layoutMusic.startingSoon").checked,
+        streamEnding: get("layoutMusic.streamEnding").checked,
+      },
+      layoutGame: {
+        justChatting: get("layoutGame.justChatting").checked,
+      },
       theme: {
         colors: lines(get("theme.colors").value),
         background: get("theme.background").value,
+        backgroundOpacity: Number(get("theme.backgroundOpacity").value),
+        nameColor: get("theme.nameColor").value,
+        markColor: get("theme.markColor").value,
+        sceneNameColor: get("theme.sceneNameColor").value,
+        taglineColor: get("theme.taglineColor").value,
+        useThemeColors: get("theme.useThemeColors").checked,
         colorWheel: get("theme.colorWheel").checked,
         glow: get("theme.glow").checked,
         orbs: get("theme.orbs").checked,
         motes: get("theme.motes").checked,
         shapeCycle: get("theme.shapeCycle").checked,
         shapeSpin: get("theme.shapeSpin").checked,
+        shapeExtrude: get("theme.shapeExtrude").checked,
+        shapeTilt: get("theme.shapeTilt").checked,
+        shapeBevel: get("theme.shapeBevel").checked,
         collision: get("theme.collision").checked,
         collisionClear: get("theme.collisionClear").checked,
         orbRandom: get("theme.orbRandom").checked,
@@ -803,6 +1014,26 @@
     };
   }
 
+  function syncObsActionButtons(obsRunning) {
+    var running = !!obsRunning;
+    if (btnObsScenes) {
+      btnObsScenes.disabled = !running;
+      btnObsScenes.classList.toggle("btn-state-ok", running);
+      btnObsScenes.classList.toggle("btn-state-blocked", !running);
+      btnObsScenes.title = running
+        ? "Create or update OBS scenes over WebSocket (OBS must stay open)."
+        : "Open OBS first, then create scenes.";
+    }
+    if (btnObsScript) {
+      btnObsScript.disabled = running;
+      btnObsScript.classList.toggle("btn-state-ok", !running);
+      btnObsScript.classList.toggle("btn-state-blocked", running);
+      btnObsScript.title = running
+        ? "Close OBS first. OBS overwrites the script list on quit."
+        : "Register qaulity_obs.py while OBS is closed.";
+    }
+  }
+
   function applyDeployLocal(data) {
     if (!data) return;
     if (obsDestination) obsDestination.value = data.destination || "";
@@ -820,6 +1051,23 @@
     }
     bits.push(data.obsRunning ? "OBS is running" : "OBS is closed");
     if (obsStatusLine) obsStatusLine.textContent = bits.join(" · ");
+    syncObsActionButtons(data.obsRunning);
+  }
+
+  function stopObsPoll() {
+    if (obsPollTimer) {
+      window.clearInterval(obsPollTimer);
+      obsPollTimer = null;
+    }
+  }
+
+  function startObsPoll() {
+    stopObsPoll();
+    obsPollTimer = window.setInterval(function () {
+      loadDeployLocal().catch(function () {
+        return null;
+      });
+    }, 3000);
   }
 
   async function loadDeployLocal() {
@@ -1031,23 +1279,102 @@
     return layoutSelect.value === "credits";
   }
 
-  function loadPreview() {
-    var page = layoutSelect.value || "brb.html";
-    if (page === "credits") {
-      preview.src = "/endscreen.html?demo=1&v=" + bust;
-      togChat.checked = false;
+  function sceneMasterOn(key) {
+    var field = get("scenes." + key);
+    return field ? field.checked : true;
+  }
+
+  function setControlEnabled(input, on) {
+    if (!input) return;
+    input.disabled = !on;
+    var label = input.closest(".check");
+    if (label) label.classList.toggle("is-locked", !on);
+  }
+
+  function syncSceneDependents() {
+    var chatOn = get("chatEnabled").checked;
+    var musicOn = get("musicEnabled").checked;
+    form.querySelectorAll("[data-dep-scene]").forEach(function (input) {
+      var sceneOn = sceneMasterOn(input.getAttribute("data-dep-scene"));
+      var ok = sceneOn;
+      if (input.hasAttribute("data-dep-chat")) ok = ok && chatOn;
+      if (input.hasAttribute("data-dep-music")) ok = ok && musicOn;
+      setControlEnabled(input, ok);
+    });
+    syncPreviewLayoutOptions();
+    syncPreviewOverlayLocks();
+  }
+
+  function syncPreviewLayoutOptions() {
+    var map = {
+      "just-chatting.html": "justChatting",
+      "brb.html": "brb",
+      "starting-soon.html": "startingSoon",
+      "stream-ending.html": "streamEnding",
+      credits: "streamEnding",
+    };
+    var firstVisible = null;
+    Array.prototype.forEach.call(layoutSelect.options, function (opt) {
+      var key = map[opt.value];
+      var show = !key || sceneMasterOn(key);
+      opt.hidden = !show;
+      opt.disabled = !show;
+      if (show && !firstVisible) firstVisible = opt.value;
+    });
+    var current = layoutSelect.options[layoutSelect.selectedIndex];
+    if (current && (current.hidden || current.disabled) && firstVisible) {
+      layoutSelect.value = firstVisible;
+    }
+  }
+
+  function syncPreviewOverlayLocks() {
+    var chatOn = get("chatEnabled").checked;
+    var musicOn = get("musicEnabled").checked;
+    var credits = layoutIsCredits();
+    if (!chatOn || credits) {
+      if (!chatOn) togChat.checked = false;
+      if (credits) togChat.checked = false;
       togChat.disabled = true;
       if (togChat.parentElement) {
-        togChat.parentElement.title = "Chat sits in the right column on scene layouts, not on Credits.";
+        togChat.parentElement.classList.add("is-locked");
+        togChat.parentElement.title = credits
+          ? "Chat sits in the right column on scene layouts, not on Credits."
+          : "Chat is disabled under Scenes → Create in OBS.";
       }
     } else {
       togChat.disabled = false;
       if (togChat.parentElement) {
+        togChat.parentElement.classList.remove("is-locked");
         togChat.parentElement.title =
           "Show the chat overlay in the right column (not used on Credits).";
       }
+    }
+    if (!musicOn) {
+      togMusic.checked = false;
+      togMusic.disabled = true;
+      if (togMusic.parentElement) {
+        togMusic.parentElement.classList.add("is-locked");
+        togMusic.parentElement.title =
+          "Now Playing is disabled under Scenes → Create in OBS.";
+      }
+    } else {
+      togMusic.disabled = false;
+      if (togMusic.parentElement) {
+        togMusic.parentElement.classList.remove("is-locked");
+        togMusic.parentElement.title =
+          "Show the Now Playing line over the layout (as when a music source is active).";
+      }
+    }
+  }
+
+  function loadPreview() {
+    var page = layoutSelect.value || "brb.html";
+    if (page === "credits") {
+      preview.src = "/endscreen.html?demo=1&v=" + bust;
+    } else {
       preview.src = "/layouts/" + page + "?v=" + bust;
     }
+    syncPreviewOverlayLocks();
     syncOverlays(true);
     fitPreview();
   }
@@ -1108,7 +1435,10 @@
     setOverlay(
       overlayMusic,
       togMusic.checked,
-      "/now-playing.html?demo=1&v=" + stamp
+      "/now-playing.html?demo=1&effect=" +
+        encodeURIComponent(get("theme.nowPlaying").value || "letters") +
+        "&v=" +
+        stamp
     );
     syncPosHandles();
   }
@@ -1133,12 +1463,17 @@
     });
     bust = Date.now();
     loadPreview();
+    showSection(
+      (document.querySelector(".sec.active") &&
+        document.querySelector(".sec.active").getAttribute("data-sec")) ||
+        "brand"
+    );
     setStatus("Ready", "ok");
   }
 
   async function save() {
     setStatus("Saving…", "busy");
-    paintSwatches(lines(get("theme.colors").value));
+    syncPaletteStore();
     var data = await api("/api/config", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -1162,35 +1497,230 @@
     setStatus("Reset to example and saved", "ok");
   }
 
+  var SECTION_MAP = {
+    brand: ["brand"],
+    look: ["look"],
+    scenes: ["scenes"],
+    chat: ["chat"],
+    alerts: ["alerts", "rewardAlerts"],
+    ending: ["credits", "perks"],
+    setup: ["connections", "ports", "obs", "streamerBot"],
+  };
+
+  function visibleFieldGroups() {
+    return Array.prototype.slice.call(
+      form.querySelectorAll(".block:not(.hidden) .field-group")
+    );
+  }
+
+  function groupTitle(group) {
+    var summary = group.querySelector(":scope > summary");
+    if (!summary) return "Section";
+    var titled = summary.querySelector(".field-group-title");
+    var text = titled ? titled.textContent : summary.textContent;
+    return String(text || "Section").replace(/\s+/g, " ").trim();
+  }
+
+  function slugTitle(text) {
+    return String(text || "section")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 40);
+  }
+
+  function ensureGroupId(group, index) {
+    if (group.id) return group.id;
+    group.id = "fg-" + slugTitle(groupTitle(group)) + "-" + index;
+    return group.id;
+  }
+
+  function openFieldGroup(target, exclusive) {
+    if (!target) return;
+    if (exclusive) {
+      visibleFieldGroups().forEach(function (group) {
+        if (group !== target) group.open = false;
+      });
+    }
+    target.open = true;
+  }
+
+  function ensureTabGroups() {
+    var groups = visibleFieldGroups();
+    if (!groups.length) return;
+    var solo = groups.length === 1;
+    groups.forEach(function (group) {
+      group.classList.toggle("solo-field-group", solo);
+      if (solo) group.open = true;
+    });
+    if (solo) return;
+    var anyOpen = groups.some(function (group) {
+      return group.open;
+    });
+    if (!anyOpen) groups[0].open = true;
+  }
+
+  function rebuildSectionNav() {
+    if (!sectionNav) return;
+    sectionNav.replaceChildren();
+    var groups = visibleFieldGroups();
+    // One section: no jump pills; the group stays open as a plain panel.
+    if (groups.length < 2) return;
+    groups.forEach(function (group, index) {
+      var title = groupTitle(group);
+      ensureGroupId(group, index);
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "section-nav-item" + (group.open ? " active" : "");
+      btn.textContent = title;
+      btn.setAttribute("aria-controls", group.id);
+      btn.addEventListener("click", function () {
+        openFieldGroup(group, true);
+        rebuildSectionNav();
+        if (typeof group.scrollIntoView === "function") {
+          group.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      });
+      sectionNav.appendChild(btn);
+    });
+  }
+
+  function snapshotConfig() {
+    return JSON.stringify(readConfig());
+  }
+
+  function syncDirtyUi() {
+    var dirty = !suppressDirty && savedSnapshot !== "" && snapshotConfig() !== savedSnapshot;
+    if (btnSave) {
+      btnSave.disabled = !dirty;
+      btnSave.title = dirty ? "Save changes to config.json" : "No unsaved changes";
+    }
+    if (btnReset) {
+      btnReset.disabled = !dirty;
+      btnReset.title = dirty
+        ? "Replace config.json with the example defaults"
+        : "No unsaved changes";
+    }
+    if (formDirtyHint) {
+      formDirtyHint.textContent = dirty ? "Unsaved changes" : "";
+    }
+  }
+
+  function markClean() {
+    savedSnapshot = snapshotConfig();
+    syncDirtyUi();
+  }
+
+  function showSection(sec, opts) {
+    var blocks = SECTION_MAP[sec] || [sec];
+    var visible = {};
+    blocks.forEach(function (id) {
+      visible[id] = true;
+    });
+    document.querySelectorAll(".sec").forEach(function (item) {
+      item.classList.toggle("active", item.getAttribute("data-sec") === sec);
+    });
+    document.querySelectorAll(".block").forEach(function (block) {
+      var id = block.getAttribute("data-block");
+      block.classList.toggle("hidden", !visible[id]);
+    });
+    form.classList.toggle("stack-blocks", blocks.length > 1);
+    ensureTabGroups();
+    var focusGroup = null;
+    if (opts && opts.focusGroup) {
+      focusGroup =
+        typeof opts.focusGroup === "string"
+          ? document.getElementById(opts.focusGroup) || form.querySelector(opts.focusGroup)
+          : opts.focusGroup;
+      if (focusGroup) openFieldGroup(focusGroup, true);
+    }
+    rebuildSectionNav();
+    if (formScroll) formScroll.scrollTop = 0;
+    if (focusGroup && typeof focusGroup.scrollIntoView === "function") {
+      window.requestAnimationFrame(function () {
+        focusGroup.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
+    if (sec === "setup") {
+      loadDeployLocal().catch(function () {
+        return null;
+      });
+      startObsPoll();
+    } else {
+      stopObsPoll();
+    }
+  }
+
+  form.addEventListener(
+    "toggle",
+    function (event) {
+      var group = event.target;
+      if (!group || !group.classList || !group.classList.contains("field-group")) {
+        return;
+      }
+      var groups = visibleFieldGroups();
+      if (groups.length < 2) {
+        group.open = true;
+        group.classList.add("solo-field-group");
+        rebuildSectionNav();
+        return;
+      }
+      if (group.open) {
+        groups.forEach(function (other) {
+          if (other !== group) other.open = false;
+        });
+      }
+      rebuildSectionNav();
+    },
+    true
+  );
+
   document.querySelectorAll(".sec").forEach(function (btn) {
     btn.addEventListener("click", function () {
-      document.querySelectorAll(".sec").forEach(function (item) {
-        item.classList.toggle("active", item === btn);
-      });
-      document.querySelectorAll(".block").forEach(function (block) {
-        block.classList.toggle("hidden", block.getAttribute("data-block") !== btn.getAttribute("data-sec"));
-      });
+      showSection(btn.getAttribute("data-sec"));
     });
   });
+
+  if (btnScenesGotoObs) {
+    btnScenesGotoObs.addEventListener("click", function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      showSection("setup", { focusGroup: "fg-obs" });
+    });
+  }
+
+  get("theme.useThemeColors").addEventListener("change", function () {
+    syncBrandColorLock();
+  });
+
+  form.addEventListener("input", syncDirtyUi);
+  form.addEventListener("change", syncDirtyUi);
 
   form.addEventListener("submit", function (event) {
     event.preventDefault();
+    if (btnSave && btnSave.disabled) return;
     save().catch(function (err) {
       setStatus(err.message || String(err), "err");
     });
   });
 
-  document.getElementById("btn-save").addEventListener("click", function () {
-    save().catch(function (err) {
-      setStatus(err.message || String(err), "err");
+  if (btnSave) {
+    btnSave.addEventListener("click", function () {
+      if (btnSave.disabled) return;
+      save().catch(function (err) {
+        setStatus(err.message || String(err), "err");
+      });
     });
-  });
+  }
 
-  document.getElementById("btn-reset").addEventListener("click", function () {
-    resetToExample().catch(function (err) {
-      setStatus(err.message || String(err), "err");
+  if (btnReset) {
+    btnReset.addEventListener("click", function () {
+      if (btnReset.disabled) return;
+      resetToExample().catch(function (err) {
+        setStatus(err.message || String(err), "err");
+      });
     });
-  });
+  }
 
   document.getElementById("btn-refresh").addEventListener("click", function () {
     bust = Date.now();
@@ -1233,6 +1763,10 @@
   }
 
   function fireReward() {
+    if (!get("perks.enabled").checked) {
+      setStatus("Perks are disabled. Reward alerts stay off.", "err");
+      return;
+    }
     var sample = Object.assign({}, REWARD_SAMPLES[rewardFireIndex % REWARD_SAMPLES.length], {
       enter: get("rewardAlerts.enter").value,
       exit: get("rewardAlerts.exit").value,
@@ -1241,6 +1775,7 @@
       exitMs: get("rewardAlerts.exitMs").value,
       dropMs: get("rewardAlerts.enterMs").value,
       fallMs: get("rewardAlerts.exitMs").value,
+      perks: "1",
     });
     rewardFireIndex += 1;
     var url = "/rewardalert.html?" + queryFrom(sample);
@@ -1251,6 +1786,14 @@
     syncPosHandles();
     setStatus("Fired reward: " + (sample.key || "reward"), "ok");
   }
+
+  form.querySelectorAll("[data-master]").forEach(function (box) {
+    box.addEventListener("change", function () {
+      syncSceneDependents();
+      syncOverlays(false);
+      loadPreview();
+    });
+  });
 
   [togChat, togAlert, togReward, togMusic].forEach(function (box) {
     box.addEventListener("change", function () {
@@ -1341,8 +1884,19 @@
     get(name).addEventListener("change", syncPosHandles);
   });
 
-  get("theme.colors").addEventListener("input", function () {
-    paintSwatches(lines(get("theme.colors").value));
+  if (btnPaletteAdd) {
+    btnPaletteAdd.addEventListener("click", function () {
+      var colors = paletteColorsFromDom();
+      if (colors.length >= PALETTE_MAX) return;
+      colors.push(colors[colors.length - 1] || "#e06aa8");
+      renderPalette(colors);
+    });
+  }
+
+  bindColorPickers();
+
+  get("theme.nowPlaying").addEventListener("change", function () {
+    if (togMusic.checked) syncOverlays(true);
   });
 
   window.addEventListener("resize", fitPreview);
