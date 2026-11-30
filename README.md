@@ -1,10 +1,26 @@
 # Quality Stream Kit
 
-A local stream kit for OBS with starter scenes, combined Twitch and YouTube chat, Streamer.bot alerts, daily leader rewards, ending credits, and a now-playing bar. One OBS script starts the local pages. Setup is `config.json` or the config GUI (Brand, Look, Features, Scenes, Chat, Alerts, End of stream, Setup). Feature masters turn whole systems on or off. Theme colors and motion live in config. Spacing and type stay in CSS. Export kit and Backup share a portable pack or a full PC dump.
+[![Quality Stream Kit banner](assets/banner.jpg)](https://github.com/quality1441/quality-stream-kit)
+
+[![OBS](https://img.shields.io/badge/OBS-WebSocket%20v5-302E31?logo=obsstudio&logoColor=white)](https://obsproject.com/)
+[![Streamer.bot](https://img.shields.io/badge/Streamer.bot-import%20.sb-5865F2)](https://streamer.bot/)
+[![Config GUI](https://img.shields.io/badge/config-GUI%20%2B%20JSON-e06aa8)](CONFIG.md)
+[![Discord](https://img.shields.io/badge/Discord-community-49b7ef)](https://qaulity.s.gy/github)
+[![Patreon](https://img.shields.io/badge/Patreon-donate-e2ac2b)](https://www.patreon.com/cw/Qaulity)
+
+A local stream kit for OBS: starter scenes, combined Twitch and YouTube chat, Streamer.bot alerts, daily leader rewards, ending credits, and a now-playing bar. One OBS script starts the local pages. Setup is `config.json` or the config GUI (Brand, Look, Features, Scenes, Chat, Alerts, End of stream, Setup). Feature masters turn whole systems on or off. Theme colors and motion live in config. Spacing and type stay in CSS. Export kit and Backup share a portable pack or a full PC dump.
 
 [Discord](https://qaulity.s.gy/github) · [Patreon](https://www.patreon.com/cw/Qaulity)
 
 The pages listen on `127.0.0.1` only. They are not a public site.
+
+### Highlights
+
+- **One script** (`qaulity_obs.py`) for chat, alerts, credits, and now playing
+- **Features tab** masters for chat, music, stream alerts, perks / reward alerts, moments, and credits
+- **Create / update scenes** from the GUI over OBS WebSocket (layouts, Alerts, RewardAlerts)
+- **Export kit** and **Backup** with `INSTALL.txt` / `RESTORE.txt` and a lean OBS-folder checklist
+- **Streamer.bot** `.sb` pack for follow / sub / raid / cheer style alerts
 
 ## Setup
 
