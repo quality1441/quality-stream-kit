@@ -8,12 +8,14 @@ from __future__ import annotations
 import json
 import os
 import socket
+import subprocess
 import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
 import bundle_config
+import kit_export
 import obs_setup
 import streamerbot_pack
 
@@ -25,6 +27,7 @@ MUSIC_DIR = os.path.join(ROOT, "music")
 LAYOUTS_DIR = os.path.join(ROOT, "layouts")
 FONTS_DIR = os.path.join(ROOT, "fonts")
 AVOID_PORTS = {8765, 8766, 8767}
+_LAST_EXPORT_PATH = ""
 
 # Same URL shapes as the OBS chat / alerts / music servers, so ?demo=1 pages work here.
 DEMO_FILES = {
@@ -252,6 +255,40 @@ class Handler(BaseHTTPRequestHandler):
                 status, body, ctype = _json_bytes({"ok": True, **result})
                 self._send(status, body, ctype)
                 return
+            if path == "/api/export":
+                data = self._read_json()
+                if not isinstance(data, dict):
+                    raise ValueError("Body must be a JSON object")
+                mode = str(data.get("mode") or "").strip().lower()
+                if mode not in kit_export.MODES:
+                    raise ValueError("mode must be kit or backup")
+                parent = str(data.get("destination") or "").strip() or None
+                cfg = data.get("config") if isinstance(data.get("config"), dict) else None
+                result = kit_export.export_kit(
+                    root=ROOT, parent=parent, mode=mode, config=cfg
+                )
+                global _LAST_EXPORT_PATH
+                _LAST_EXPORT_PATH = str(result.get("path") or "")
+                status, body, ctype = _json_bytes(result)
+                self._send(status, body, ctype)
+                return
+            if path == "/api/export/open":
+                data = self._read_json()
+                if not isinstance(data, dict):
+                    raise ValueError("Body must be a JSON object")
+                path_open = os.path.abspath(str(data.get("path") or "").strip())
+                if not path_open or not os.path.isdir(path_open):
+                    raise ValueError("Folder not found")
+                allowed = os.path.abspath(_LAST_EXPORT_PATH) if _LAST_EXPORT_PATH else ""
+                if not allowed or path_open != allowed:
+                    raise ValueError("Open only works for the folder from this session’s last export or backup")
+                if os.name == "nt":
+                    subprocess.Popen(["explorer", path_open], close_fds=True)
+                else:
+                    subprocess.Popen(["xdg-open", path_open], close_fds=True)
+                status, body, ctype = _json_bytes({"ok": True, "path": path_open})
+                self._send(status, body, ctype)
+                return
             if path == "/api/reset":
                 cfg = save_config(example_config())
                 status, body, ctype = _json_bytes({"ok": True, "config": cfg})
@@ -263,7 +300,7 @@ class Handler(BaseHTTPRequestHandler):
                 threading.Thread(target=self.server.shutdown, daemon=True).start()
                 return
             self._send(404, b'{"error":"not found"}', "application/json; charset=utf-8")
-        except obs_setup.ObsSetupError as exc:
+        except (obs_setup.ObsSetupError, kit_export.KitExportError) as exc:
             status, body, ctype = _json_bytes({"ok": False, "error": str(exc)}, 400)
             self._send(status, body, ctype)
         except ValueError as exc:
@@ -337,6 +374,16 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if path == "/api/deploy-local":
                 status, body, ctype = _json_bytes(deploy_local_payload())
+                self._send(status, body, ctype)
+                return
+            if path == "/api/export":
+                status, body, ctype = _json_bytes(
+                    {
+                        "ok": True,
+                        "modes": list(kit_export.MODES),
+                        "defaultParent": kit_export.default_parent(ROOT),
+                    }
+                )
                 self._send(status, body, ctype)
                 return
             if self._serve_demo_stubs(path):

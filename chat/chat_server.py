@@ -545,6 +545,7 @@ def load_config(path=None):
             "maxLines": data["maxLines"],
             "hideCommands": data["hideCommands"],
             "hideNames": hide_name_keys(data["hideNames"]),
+            "momentsEnabled": data.get("momentsEnabled") is not False,
             "twitchClientId": _twitch_auth(data)[0],
             "twitchAccessToken": _twitch_auth(data)[1],
             "rewards": reward_settings(data, _read_reward_file()),
@@ -601,6 +602,7 @@ def load_config(path=None):
         "maxLines": max_lines,
         "hideCommands": bool(data.get("hideCommands", True)),
         "hideNames": hide_name_keys(data["hideNames"]) if "hideNames" in data else hide_name_keys(None),
+        "momentsEnabled": data.get("momentsEnabled") is not False,
         "twitchClientId": _twitch_auth(data)[0],
         "twitchAccessToken": _twitch_auth(data)[1],
         "rewards": reward_settings(data),
@@ -737,7 +739,8 @@ class Hub:
         hidden = self.config["hideNames"]
         if name_key(name) in hidden or name_key(login) in hidden:
             return
-        if text:
+        moments_on = self.config.get("momentsEnabled") is not False
+        if text and moments_on:
             notice = self.daybook.consume_moment(platform, login, name, text)
             if isinstance(notice, str):
                 self.publish({
@@ -753,7 +756,7 @@ class Hub:
                 return
             if notice:
                 return
-        if text and self.daybook.consume_vote(platform, login, name, text):
+        if text and moments_on and self.daybook.consume_vote(platform, login, name, text):
             if re.match(r"^\s*!votes?\s*$", text, re.IGNORECASE):
                 self.publish({
                     "type": "message",

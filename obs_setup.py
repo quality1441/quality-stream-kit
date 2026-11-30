@@ -25,6 +25,8 @@ CHAT_W = 492
 CHAT_H = 1248
 ALERT_SCENE = "Alerts Scene"
 ALERT_SOURCE = "Alerts"
+REWARD_ALERT_SOURCE = "RewardAlerts"
+LEGACY_REWARD_ALERT_SOURCE = "RewardAlerts-BrowserSource"
 MUSIC_SOURCE = "Now Playing"
 # OBS_ALIGN_LEFT | OBS_ALIGN_BOTTOM (bottom-left of the bar at canvas bottom).
 MUSIC_ALIGN = 9
@@ -529,6 +531,39 @@ def _alerts_browser_settings(alert_port: int) -> dict[str, Any]:
     }
 
 
+def _reward_alerts_browser_settings(chat_port: int) -> dict[str, Any]:
+    # Full canvas; card size/position come from rewardAlerts in config.
+    return {
+        "is_local_file": False,
+        "url": "http://127.0.0.1:%s/rewardalert.html" % chat_port,
+        "width": int(BASE_W),
+        "height": int(BASE_H),
+        "shutdown": False,
+        "restart_when_active": False,
+        "webpage_control_level": 0,
+        "css": CSS,
+    }
+
+
+def _place_fullscreen_source(
+    client: _ObsWs,
+    *,
+    scene_name: str,
+    source_name: str,
+    scale_x: float,
+    scale_y: float,
+) -> None:
+    _ensure_scene_item(
+        client,
+        scene_name=scene_name,
+        source_name=source_name,
+        x=0,
+        y=0,
+        scale_x=scale_x,
+        scale_y=scale_y,
+    )
+
+
 def _place_alerts_fullscreen(
     client: _ObsWs,
     *,
@@ -536,15 +571,60 @@ def _place_alerts_fullscreen(
     scale_x: float,
     scale_y: float,
 ) -> None:
-    _ensure_scene_item(
+    _place_fullscreen_source(
         client,
         scene_name=scene_name,
         source_name=ALERT_SOURCE,
-        x=0,
-        y=0,
         scale_x=scale_x,
         scale_y=scale_y,
     )
+
+
+def _place_reward_alerts_fullscreen(
+    client: _ObsWs,
+    *,
+    scene_name: str,
+    scale_x: float,
+    scale_y: float,
+) -> None:
+    _place_fullscreen_source(
+        client,
+        scene_name=scene_name,
+        source_name=REWARD_ALERT_SOURCE,
+        scale_x=scale_x,
+        scale_y=scale_y,
+    )
+
+
+def _sync_fullscreen_browser(
+    client: _ObsWs,
+    *,
+    source_name: str,
+    settings: dict[str, Any],
+    scale_x: float,
+    scale_y: float,
+) -> None:
+    inputs = _input_names(client)
+    if source_name not in inputs:
+        return
+    client.call(
+        "SetInputSettings",
+        {
+            "inputName": source_name,
+            "inputSettings": settings,
+            "overlay": True,
+        },
+    )
+    for scene_name in sorted(_scene_names(client)):
+        if _scene_item_id(client, scene_name, source_name) is None:
+            continue
+        _place_fullscreen_source(
+            client,
+            scene_name=scene_name,
+            source_name=source_name,
+            scale_x=scale_x,
+            scale_y=scale_y,
+        )
 
 
 def _sync_alerts_fullscreen(
@@ -555,26 +635,38 @@ def _sync_alerts_fullscreen(
     scale_y: float,
 ) -> None:
     """Resize existing Alerts to full canvas and pin scene items at 0,0."""
-    inputs = _input_names(client)
-    if ALERT_SOURCE not in inputs:
-        return
-    client.call(
-        "SetInputSettings",
-        {
-            "inputName": ALERT_SOURCE,
-            "inputSettings": _alerts_browser_settings(alert_port),
-            "overlay": True,
-        },
+    _sync_fullscreen_browser(
+        client,
+        source_name=ALERT_SOURCE,
+        settings=_alerts_browser_settings(alert_port),
+        scale_x=scale_x,
+        scale_y=scale_y,
     )
-    for scene_name in sorted(_scene_names(client)):
-        if _scene_item_id(client, scene_name, ALERT_SOURCE) is None:
-            continue
-        _place_alerts_fullscreen(
-            client,
-            scene_name=scene_name,
-            scale_x=scale_x,
-            scale_y=scale_y,
-        )
+
+
+def _sync_reward_alerts_fullscreen(
+    client: _ObsWs,
+    *,
+    chat_port: int,
+    scale_x: float,
+    scale_y: float,
+) -> None:
+    """Resize RewardAlerts (and legacy name) to full canvas."""
+    settings = _reward_alerts_browser_settings(chat_port)
+    _sync_fullscreen_browser(
+        client,
+        source_name=REWARD_ALERT_SOURCE,
+        settings=settings,
+        scale_x=scale_x,
+        scale_y=scale_y,
+    )
+    _sync_fullscreen_browser(
+        client,
+        source_name=LEGACY_REWARD_ALERT_SOURCE,
+        settings=settings,
+        scale_x=scale_x,
+        scale_y=scale_y,
+    )
 
 
 def _scene_item_id(client: _ObsWs, scene_name: str, source_name: str) -> int | None:
@@ -643,6 +735,9 @@ def create_starter_scenes(
     scene_flags = cfg.get("scenes") if isinstance(cfg.get("scenes"), dict) else {}
     chat_enabled = cfg.get("chatEnabled") is not False
     music_enabled = cfg.get("musicEnabled") is not False
+    alerts_enabled = cfg.get("alertsEnabled") is not False
+    perks = cfg.get("perks") if isinstance(cfg.get("perks"), dict) else {}
+    perks_enabled = perks.get("enabled") is not False
     layout_chat = cfg.get("layoutChat") if isinstance(cfg.get("layoutChat"), dict) else {}
     layout_music = cfg.get("layoutMusic") if isinstance(cfg.get("layoutMusic"), dict) else {}
 
@@ -736,20 +831,37 @@ def create_starter_scenes(
                     scale_y=scale_y,
                 )
 
-            _ensure_browser(
-                client,
-                existing=inputs,
-                scene_name=scene_name,
-                input_name=ALERT_SOURCE,
-                settings=_alerts_browser_settings(alert_port),
-                update_existing=True,
-            )
-            _place_alerts_fullscreen(
-                client,
-                scene_name=scene_name,
-                scale_x=scale_x,
-                scale_y=scale_y,
-            )
+            if alerts_enabled:
+                _ensure_browser(
+                    client,
+                    existing=inputs,
+                    scene_name=scene_name,
+                    input_name=ALERT_SOURCE,
+                    settings=_alerts_browser_settings(alert_port),
+                    update_existing=True,
+                )
+                _place_alerts_fullscreen(
+                    client,
+                    scene_name=scene_name,
+                    scale_x=scale_x,
+                    scale_y=scale_y,
+                )
+
+            if perks_enabled:
+                _ensure_browser(
+                    client,
+                    existing=inputs,
+                    scene_name=scene_name,
+                    input_name=REWARD_ALERT_SOURCE,
+                    settings=_reward_alerts_browser_settings(chat_port),
+                    update_existing=True,
+                )
+                _place_reward_alerts_fullscreen(
+                    client,
+                    scene_name=scene_name,
+                    scale_x=scale_x,
+                    scale_y=scale_y,
+                )
 
             show_music = (
                 music_enabled and layout_music.get(scene_key, True) is not False
@@ -811,7 +923,7 @@ def create_starter_scenes(
 
             created.append(scene_name)
 
-        if scene_flags.get("alertsScene", True) is False:
+        if not alerts_enabled or scene_flags.get("alertsScene", True) is False:
             skipped.append(ALERT_SCENE)
         elif ALERT_SCENE not in scenes:
             client.call("CreateScene", {"sceneName": ALERT_SCENE})
@@ -835,12 +947,42 @@ def create_starter_scenes(
             skipped.append(ALERT_SCENE)
 
         # Existing installs used a card-sized Alerts source, which clips fireworks.
-        _sync_alerts_fullscreen(
-            client,
-            alert_port=alert_port,
-            scale_x=scale_x,
-            scale_y=scale_y,
-        )
+        if alerts_enabled:
+            _sync_alerts_fullscreen(
+                client,
+                alert_port=alert_port,
+                scale_x=scale_x,
+                scale_y=scale_y,
+            )
+        # Add RewardAlerts only when perks are on (create skips existing scene names).
+        if perks_enabled:
+            scenes = _scene_names(client)
+            inputs = _input_names(client)
+            for scene_name, _filename, _layout_name, scene_key in SCENES:
+                if scene_flags.get(scene_key, True) is False:
+                    continue
+                if scene_name not in scenes:
+                    continue
+                _ensure_browser(
+                    client,
+                    existing=inputs,
+                    scene_name=scene_name,
+                    input_name=REWARD_ALERT_SOURCE,
+                    settings=_reward_alerts_browser_settings(chat_port),
+                    update_existing=True,
+                )
+                _place_reward_alerts_fullscreen(
+                    client,
+                    scene_name=scene_name,
+                    scale_x=scale_x,
+                    scale_y=scale_y,
+                )
+            _sync_reward_alerts_fullscreen(
+                client,
+                chat_port=chat_port,
+                scale_x=scale_x,
+                scale_y=scale_y,
+            )
     finally:
         client.close()
 

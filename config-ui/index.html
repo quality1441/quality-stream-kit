@@ -24,6 +24,7 @@
         <nav class="sections" aria-label="Config sections">
           <button type="button" class="sec active" data-sec="brand">Brand</button>
           <button type="button" class="sec" data-sec="look">Look</button>
+          <button type="button" class="sec" data-sec="features">Features</button>
           <button type="button" class="sec" data-sec="scenes">Scenes</button>
           <button type="button" class="sec" data-sec="chat">Chat</button>
           <button type="button" class="sec" data-sec="alerts">Alerts</button>
@@ -216,8 +217,37 @@
         </details>
       </section>
 
+      <section class="block hidden" data-block="features">
+        <p class="sec-help">Master switches for kit systems. Fine-grained scene and credits options stay under Scenes and End of stream.</p>
+        <details class="field-group" open>
+          <summary>Kit features</summary>
+          <div class="field-group-body">
+            <div class="checks">
+              <label class="check" title="Add the shared Chat browser source on new starter scenes (per-scene list under Scenes).">
+                <input name="chatEnabled" type="checkbox" data-master="chat"> Chat
+              </label>
+              <label class="check" title="Add the Now Playing bar on new starter scenes (per-scene list under Scenes).">
+                <input name="musicEnabled" type="checkbox" data-master="music"> Now Playing
+              </label>
+              <label class="check" title="Create the Alerts browser source on layouts and Alerts Scene when Create / update scenes runs.">
+                <input name="alertsEnabled" type="checkbox" data-master="alerts"> Stream alerts
+              </label>
+              <label class="check" title="Perks, reward leader cards, and RewardAlerts OBS source. Off also silences reward chat announcements.">
+                <input name="perks.enabled" type="checkbox" data-master="perks"> Perks / reward alerts
+              </label>
+              <label class="check" title="Chat commands !moment / !moments / !vote and the Moments credits card.">
+                <input name="momentsEnabled" type="checkbox" data-master="moments"> Moments
+              </label>
+              <label class="check" title="Ending credits scroll on Stream Ending. Off skips every credits banner.">
+                <input name="credits.enabled" type="checkbox" data-master="credits"> Credits
+              </label>
+            </div>
+          </div>
+        </details>
+      </section>
+
       <section class="block hidden" data-block="scenes">
-        <p class="sec-help">Choose what Create / update scenes adds to OBS. Off skips creation; existing OBS scenes and sources are left alone.</p>
+        <p class="sec-help">Choose what Create / update scenes adds to OBS. Off skips creation; existing OBS scenes and sources are left alone. Chat, Now Playing, alerts, and perks masters live under Features.</p>
         <details class="field-group" open>
           <summary>
             <span class="field-group-title">Create in OBS</span>
@@ -237,14 +267,8 @@
               <label class="check" title="Create the Stream Ending layout scene when missing.">
                 <input name="scenes.streamEnding" type="checkbox" data-master="scene"> Stream Ending
               </label>
-              <label class="check" title="Create the Alerts Scene utility scene for Streamer.bot (shared Alerts source).">
-                <input name="scenes.alertsScene" type="checkbox" data-master="scene"> Alerts Scene
-              </label>
-              <label class="check" title="Add the shared Chat browser source to new layout scenes (per-scene list below).">
-                <input name="chatEnabled" type="checkbox" data-master="chat"> Chat
-              </label>
-              <label class="check" title="Add the Now Playing bar to new layout scenes (per-scene list below).">
-                <input name="musicEnabled" type="checkbox" data-master="music"> Now Playing
+              <label class="check" title="Create the Alerts Scene utility scene for Streamer.bot (shared Alerts source). Requires Stream alerts under Features.">
+                <input name="scenes.alertsScene" type="checkbox" data-master="scene" data-dep-alerts> Alerts Scene
               </label>
             </div>
           </div>
@@ -460,52 +484,52 @@
         <details class="field-group" open>
           <summary>Credits cards</summary>
           <div class="field-group-body">
-            <p class="sec-help">Turn each banner on or off and edit its title. End lines show after the scroll.</p>
+            <p class="sec-help">Turn each banner on or off and edit its title. End lines show after the scroll. Master switch is Credits under Features.</p>
             <div class="card-row">
-              <label class="check"><input name="credits.cards.totals.enabled" type="checkbox"> Totals</label>
-              <input name="credits.cards.totals.title" type="text" aria-label="Totals title" placeholder="Stream Totals for the day">
+              <label class="check"><input name="credits.cards.totals.enabled" type="checkbox" data-dep-credits> Totals</label>
+              <input name="credits.cards.totals.title" type="text" aria-label="Totals title" placeholder="Stream Totals for the day" data-dep-credits>
             </div>
             <div class="card-row">
-              <label class="check"><input name="credits.cards.bits.enabled" type="checkbox"> Bits</label>
-              <input name="credits.cards.bits.title" type="text" aria-label="Bits title" placeholder="Most Bits Today">
+              <label class="check"><input name="credits.cards.bits.enabled" type="checkbox" data-dep-credits> Bits</label>
+              <input name="credits.cards.bits.title" type="text" aria-label="Bits title" placeholder="Most Bits Today" data-dep-credits>
             </div>
             <div class="card-row">
-              <label class="check"><input name="credits.cards.donations.enabled" type="checkbox"> Donations</label>
-              <input name="credits.cards.donations.title" type="text" aria-label="Donations title" placeholder="Biggest donation of the day">
+              <label class="check"><input name="credits.cards.donations.enabled" type="checkbox" data-dep-credits> Donations</label>
+              <input name="credits.cards.donations.title" type="text" aria-label="Donations title" placeholder="Biggest donation of the day" data-dep-credits>
             </div>
             <div class="card-row">
-              <label class="check"><input name="credits.cards.gifts.enabled" type="checkbox"> Gifts</label>
-              <input name="credits.cards.gifts.title" type="text" aria-label="Gifts title" placeholder="Most Gifted Today">
+              <label class="check"><input name="credits.cards.gifts.enabled" type="checkbox" data-dep-credits> Gifts</label>
+              <input name="credits.cards.gifts.title" type="text" aria-label="Gifts title" placeholder="Most Gifted Today" data-dep-credits>
             </div>
             <div class="card-row">
-              <label class="check"><input name="credits.cards.chat.enabled" type="checkbox"> Comments</label>
-              <input name="credits.cards.chat.title" type="text" aria-label="Comments title" placeholder="Most Comments Today">
+              <label class="check"><input name="credits.cards.chat.enabled" type="checkbox" data-dep-credits> Comments</label>
+              <input name="credits.cards.chat.title" type="text" aria-label="Comments title" placeholder="Most Comments Today" data-dep-credits>
             </div>
             <div class="card-row">
-              <label class="check"><input name="credits.cards.sound.enabled" type="checkbox"> Sound FX</label>
-              <input name="credits.cards.sound.title" type="text" aria-label="Sound FX title" placeholder="Soundboard">
+              <label class="check"><input name="credits.cards.sound.enabled" type="checkbox" data-dep-credits> Sound FX</label>
+              <input name="credits.cards.sound.title" type="text" aria-label="Sound FX title" placeholder="Soundboard" data-dep-credits>
             </div>
             <div class="card-row">
-              <label class="check"><input name="credits.cards.voice.enabled" type="checkbox"> Voice</label>
-              <input name="credits.cards.voice.title" type="text" aria-label="Voice title" placeholder="Voice changer">
+              <label class="check"><input name="credits.cards.voice.enabled" type="checkbox" data-dep-credits> Voice</label>
+              <input name="credits.cards.voice.title" type="text" aria-label="Voice title" placeholder="Voice changer" data-dep-credits>
             </div>
             <div class="card-row">
-              <label class="check"><input name="credits.cards.moments.enabled" type="checkbox"> Moments</label>
-              <input name="credits.cards.moments.title" type="text" aria-label="Moments title" placeholder="Moments of the day">
+              <label class="check"><input name="credits.cards.moments.enabled" type="checkbox" data-dep-credits data-dep-moments> Moments</label>
+              <input name="credits.cards.moments.title" type="text" aria-label="Moments title" placeholder="Moments of the day" data-dep-credits data-dep-moments>
             </div>
             <div class="card-row">
-              <label class="check"><input name="credits.cards.joined.enabled" type="checkbox"> Shoutouts</label>
-              <input name="credits.cards.joined.title" type="text" aria-label="Shoutouts title" placeholder="Who joined">
+              <label class="check"><input name="credits.cards.joined.enabled" type="checkbox" data-dep-credits> Shoutouts</label>
+              <input name="credits.cards.joined.title" type="text" aria-label="Shoutouts title" placeholder="Who joined" data-dep-credits>
             </div>
             <div class="card-row">
-              <label class="check"><input name="credits.cards.emoji.enabled" type="checkbox"> Emojis</label>
-              <input name="credits.cards.emoji.title" type="text" aria-label="Emojis title" placeholder="Top emojis of the day">
+              <label class="check"><input name="credits.cards.emoji.enabled" type="checkbox" data-dep-credits> Emojis</label>
+              <input name="credits.cards.emoji.title" type="text" aria-label="Emojis title" placeholder="Top emojis of the day" data-dep-credits>
             </div>
             <div class="field-grid">
-              <label>Thanks line <input name="credits.thanks" type="text" placeholder="THANK YOU FOR WATCHING!"></label>
-              <label>See-you-soon line <input name="credits.soon" type="text" placeholder="SEE YOU SOON (I hope!)"></label>
+              <label>Thanks line <input name="credits.thanks" type="text" placeholder="THANK YOU FOR WATCHING!" data-dep-credits></label>
+              <label>See-you-soon line <input name="credits.soon" type="text" placeholder="SEE YOU SOON (I hope!)" data-dep-credits></label>
               <label class="span-2">Empty stream line
-                <textarea name="credits.empty" rows="2" spellcheck="false" placeholder="Nobody was here for the stream. That's okay. There is always the next one."></textarea>
+                <textarea name="credits.empty" rows="2" spellcheck="false" placeholder="Nobody was here for the stream. That's okay. There is always the next one." data-dep-credits></textarea>
               </label>
             </div>
           </div>
@@ -516,24 +540,23 @@
         <details class="field-group">
           <summary>Credits perks</summary>
           <div class="field-group-body">
-            <p class="sec-help">Labels on the credits banners and the text <code>!perks</code> returns. Turn the whole set off, or clear one title to hide that seat.</p>
-            <label class="check"><input name="perks.enabled" type="checkbox"> Enable perks</label>
+            <p class="sec-help">Labels on the credits banners and the text <code>!perks</code> returns. Master switch is Perks / reward alerts under Features. Clear one title to hide that seat.</p>
             <div class="field-grid">
-              <label>Bits leader title <input name="perks.titles.bits" type="text" placeholder="VIP for the day"></label>
-              <label>Donations leader title <input name="perks.titles.donations" type="text" placeholder="Voice changer"></label>
+              <label>Bits leader title <input name="perks.titles.bits" type="text" placeholder="VIP for the day" data-dep-perks></label>
+              <label>Donations leader title <input name="perks.titles.donations" type="text" placeholder="Voice changer" data-dep-perks></label>
               <label class="span-2">Bits <code>!perks</code> line
-                <textarea name="perks.lines.bits" rows="2" spellcheck="false" placeholder="VIP for the day."></textarea>
+                <textarea name="perks.lines.bits" rows="2" spellcheck="false" placeholder="VIP for the day." data-dep-perks></textarea>
               </label>
               <label class="span-2">Donations <code>!perks</code> line
-                <textarea name="perks.lines.donations" rows="2" spellcheck="false" placeholder="Voice changer: !chipmunk !trailer …"></textarea>
+                <textarea name="perks.lines.donations" rows="2" spellcheck="false" placeholder="Voice changer: !chipmunk !trailer …" data-dep-perks></textarea>
               </label>
-              <label>Gifts leader title <input name="perks.titles.gifts" type="text" placeholder="Background effect"></label>
-              <label>Comments leader title <input name="perks.titles.chat" type="text" placeholder="Soundboard"></label>
+              <label>Gifts leader title <input name="perks.titles.gifts" type="text" placeholder="Background effect" data-dep-perks></label>
+              <label>Comments leader title <input name="perks.titles.chat" type="text" placeholder="Soundboard" data-dep-perks></label>
               <label class="span-2">Gifts <code>!perks</code> line
-                <textarea name="perks.lines.gifts" rows="2" spellcheck="false" placeholder="Background effect: !running !zombie …"></textarea>
+                <textarea name="perks.lines.gifts" rows="2" spellcheck="false" placeholder="Background effect: !running !zombie …" data-dep-perks></textarea>
               </label>
               <label class="span-2">Comments <code>!perks</code> line
-                <textarea name="perks.lines.chat" rows="2" spellcheck="false" placeholder="Soundboard: !rimshot !60 …"></textarea>
+                <textarea name="perks.lines.chat" rows="2" spellcheck="false" placeholder="Soundboard: !rimshot !60 …" data-dep-perks></textarea>
               </label>
             </div>
           </div>
@@ -578,6 +601,28 @@
             <label>Music sources <span class="hint">OBS VLC source names, one per line</span>
               <textarea name="musicSources" rows="3" spellcheck="false" placeholder="LoFi&#10;High Intensity"></textarea>
             </label>
+          </div>
+        </details>
+      </section>
+
+      <section class="block hidden" data-block="pack">
+        <details class="field-group" open>
+          <summary>Export &amp; backup</summary>
+          <div class="field-group-body">
+            <p class="sec-help">
+              Dump a self-contained folder with the pack, config, Streamer.bot <code>.sb</code>, and a short checklist.
+              Export kit is shareable (secrets cleared). Backup keeps this machine’s secrets, stats, and deploy settings.
+              Apply stays manual: follow <code>INSTALL.txt</code> or <code>RESTORE.txt</code> with the Setup buttons below.
+            </p>
+            <label>Output parent folder <span class="hint">timestamped subfolder is created inside; blank uses repo exports/</span>
+              <input id="export-parent" type="text" spellcheck="false" placeholder="C:\Users\you\Desktop or leave blank">
+            </label>
+            <div class="sb-pack-actions">
+              <button type="button" id="btn-export-kit" class="btn" title="Portable folder with redacted secrets and INSTALL.txt">Export kit</button>
+              <button type="button" id="btn-export-backup" class="btn" title="Full backup with secrets, stats, and RESTORE.txt">Backup</button>
+              <button type="button" id="btn-export-open" class="btn ghost" title="Open the last export folder in Explorer" disabled>Open folder</button>
+            </div>
+            <p id="export-status" class="field-hint" aria-live="polite"></p>
           </div>
         </details>
       </section>

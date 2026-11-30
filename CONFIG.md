@@ -10,6 +10,19 @@ You can edit it with the GUI (`config.cmd`) or by hand. After a manual edit, run
 
 Double-click `config.cmd` (or run `python config_gui.py`). It opens a local page, edits `config.json`, refreshes `config.js`, and previews layouts (including Credits). The UI is grouped by Brand / Look / Scenes / Chat / Alerts / End of stream / Setup (`config.json` keys are unchanged). Checkboxes overlay chat, alert, reward alert, and now playing on the selected layout. Close the terminal window to stop.
 
+### Export kit and Backup
+
+Setup → **Export & backup** writes a timestamped folder (default parent `exports/` next to the kit; override with the path field). Same actions: `export.cmd`, `backup.cmd`, or `python kit_export.py kit|backup`.
+
+| Mode | Checklist | Includes |
+| --- | --- | --- |
+| Export kit | `INSTALL.txt` | Pack files, redacted `config.json` (`youtubeApiKey` cleared), `config.js`, `quality-stream-kit-alerts.sb`. Omits `deploy.local.json`, `chat/chat-config.json`, `chat/stats/`. |
+| Backup | `RESTORE.txt` | Pack files, live `config.json`, `deploy.local.json`, `chat/chat-config.json` and `chat/stats/` when present, `.sb`. Copies the OBS scene collection under `obs/` when OBS is closed. |
+
+`INSTALL.txt` / `RESTORE.txt` list which folders belong in the OBS destination (`layouts/`, `chat/`, `music/`, `alerts/`, plus `qaulity_obs.py`, `bundle_config.py`, `scenes.py`, `config.json`, `config.js`) and what you can leave out (`config-ui/`, export tools, tests, docs).
+
+There is no guided Apply. Use the checklist plus Setup → OBS / Streamer.bot. `exports/` is gitignored.
+
 ## Apply changes
 
 1. Edit `config.json` (GUI or by hand).
@@ -40,9 +53,11 @@ If you only use the GUI in this repo folder and then deploy, run `deploy.cmd` so
 | `messageFade` | number | `0.8` | Seconds for the fade-out (`0.05`–`10`). |
 | `hideCommands` | bool | `true` | Hide chat lines that start with `!`. |
 | `hideNames` | string[] | bot list in the example | Display names dropped from chat. |
-| `chatEnabled` | bool | `true` | Master switch for the shared Chat browser source on new starter scenes. |
-| `musicEnabled` | bool | `true` | Master switch for the Now Playing bar on new starter scenes. |
-| `scenes` | object | all `true` | Create-in-OBS flags: `justChatting`, `brb`, `startingSoon`, `streamEnding`, `alertsScene`. `false` skips creating that scene (existing OBS scenes are not deleted). |
+| `chatEnabled` | bool | `true` | Master switch for the shared Chat browser source on new starter scenes (Features tab). |
+| `musicEnabled` | bool | `true` | Master switch for the Now Playing bar on new starter scenes (Features tab). |
+| `alertsEnabled` | bool | `true` | Master for Streamer.bot alert browser sources and Alerts Scene creation. Off skips new Alerts / Alerts Scene work. |
+| `momentsEnabled` | bool | `true` | Master for chat `!moment` / `!moments` / `!vote` and the Moments credits card. |
+| `scenes` | object | all `true` | Create-in-OBS flags: `justChatting`, `brb`, `startingSoon`, `streamEnding`, `alertsScene`. `false` skips creating that scene (existing OBS scenes are not deleted). Alerts Scene also requires `alertsEnabled`. |
 | `layoutChat` | object | all `true` | Per-layout chat column: `justChatting`, `brb`, `startingSoon`, `streamEnding`. `false` hides that frame. New starter scenes also skip the Chat source when off (and when `chatEnabled` is false). |
 | `layoutMusic` | object | all `true` | Per-layout Now Playing: same keys as `layoutChat`. New starter scenes skip Now Playing when off (and when `musicEnabled` is false). |
 | `layoutGame` | object | `justChatting: true` | Just Chatting game well. `layoutGame.justChatting: false` hides the GAME box. |
@@ -124,6 +139,7 @@ Controls which ending-credits banners appear, their kickers, and the closing lin
 
 | Key | Type | Default | Notes |
 | --- | --- | --- | --- |
+| `enabled` | bool | `true` | Master for the ending credits scroll. Off skips every banner (Features → Credits). |
 | `cards.totals` | object | enabled, `Stream Summary` | Summary bar above the scroll. |
 | `cards.bits` | object | enabled, `Most Bits Today` | Bits leader card. |
 | `cards.donations` | object | enabled, `Biggest donation of the day` | Donations card. |
@@ -131,7 +147,7 @@ Controls which ending-credits banners appear, their kickers, and the closing lin
 | `cards.chat` | object | enabled, `Most Comments Today` | Comments card. |
 | `cards.sound` | object | enabled, `Most played sound FX` | Soundboard plays card. |
 | `cards.voice` | object | enabled, `Most played voice change` | Voice plays card. |
-| `cards.moments` | object | enabled, `Moments` | Moments board. |
+| `cards.moments` | object | enabled, `Moments` | Moments board. Also gated by `momentsEnabled`. |
 | `cards.joined` | object | enabled, `Shoutouts and Thank yous` | Followers, subs, raiders. |
 | `cards.emoji` | object | enabled, `Top emojis of the day` | Emoji board. |
 | `thanks` | string | `THANK YOU FOR WATCHING!` | Main sign-off line. |
@@ -163,7 +179,7 @@ Streamer.bot alert card (`alert.html`). The OBS browser source is full canvas; `
 
 ## `rewardAlerts`
 
-Leader reward card (`rewardalert.html`), full-canvas browser source.
+Leader reward card (`rewardalert.html`). When `perks.enabled` is on, starter scenes add a shared full-canvas `RewardAlerts` browser source on each layout (same idea as `Alerts`). With perks off, that source is not created.
 
 | Key | Type | Default | Notes |
 | --- | --- | --- | --- |
@@ -210,6 +226,8 @@ The awarded command name still comes from `perks.titles`.
   "hideCommands": true,
   "chatEnabled": true,
   "musicEnabled": true,
+  "alertsEnabled": true,
+  "momentsEnabled": true,
   "scenes": {
     "justChatting": true,
     "brb": true,
@@ -278,6 +296,7 @@ The awarded command name still comes from `perks.titles`.
     }
   },
   "credits": {
+    "enabled": true,
     "cards": {
       "totals": { "enabled": true, "title": "Stream Summary" },
       "bits": { "enabled": true, "title": "Most Bits Today" },
@@ -355,6 +374,8 @@ Type, spacing, and some chrome still live in CSS or other files:
 VIP tokens and channel point reward item lists use `chat/chat-config.json` (see `chat/chat-config.example.json`). That file is not edited by the config GUI yet.
 
 `deploy.local.json` is only this machine’s copy destination for `deploy.cmd`, plus optional OBS WebSocket settings for the config GUI **OBS** section (`obsWebsocket.host` / `port` / `password`). Keep it out of git.
+
+Timestamped Export kit / Backup folders land under `exports/` by default (also gitignored). See Setup → Export & backup above.
 
 ## Generated file
 

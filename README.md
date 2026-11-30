@@ -20,6 +20,15 @@ The pages listen on `127.0.0.1` only. They are not a public site.
 
 You can still add the script and click **Create starter scenes** from the script properties by hand if you prefer.
 
+### Export kit and Backup
+
+Setup → **Export & backup** (or double-click `export.cmd` / `backup.cmd`) writes a timestamped folder under `exports/` (or a parent path you choose):
+
+- **Export kit**: portable pack for another machine or a friend. Includes `config.json` with secrets cleared, `quality-stream-kit-alerts.sb`, and `INSTALL.txt`. Skips `chat/stats`, `chat/chat-config.json`, and `deploy.local.json`.
+- **Backup**: full dump for this PC. Keeps live `config.json`, `deploy.local.json`, `chat/chat-config.json`, `chat/stats/`, the `.sb`, and `RESTORE.txt`. If OBS is closed, also copies the current scene collection JSON under `obs/`.
+
+Follow the checklist in the folder. It names the OBS-area folders (`layouts/`, `chat/`, `music/`, `alerts/` and a few root files) if you want a lean destination without the config GUI and docs. There is no one-click Apply; use the existing Setup OBS and Streamer.bot buttons after you point OBS at the pack.
+
 Do not also run `chat_server.py` or `alerts_server.py` while the OBS script is loaded. They use the same ports.
 
 After you edit `config.json`, run `deploy.cmd` again, or select the script and click **Restart services**. That reloads chat and alerts, and rewrites `config.js`. Refresh a layout browser source to see a new channel name. Now playing stays loaded so its hotkeys are kept.
@@ -79,7 +88,7 @@ Finer layout still stays in CSS:
 | Just Chatting, Be Right Back, Starting Soon, Stream Ending | local files in `layouts/`, browser source **2560×1440** |
 | Chat | `http://127.0.0.1:8765/chat.html` |
 | Alerts | `http://127.0.0.1:8766/alert.html`, full canvas (card size from `alerts.width` / `height`) |
-| Reward alert | `http://127.0.0.1:8765/rewardalert.html`, full canvas |
+| Reward alert | `http://127.0.0.1:8765/rewardalert.html`, full canvas (source `RewardAlerts`, added with starter scenes) |
 | Credits | `http://127.0.0.1:8765/endscreen.html` |
 | Now playing | added by the script when a scene has `LoFi` or `High Intensity` |
 
@@ -89,7 +98,7 @@ On a canvas smaller than 2560×1440, the starter button scales positions to the 
 
 Chat is one browser source shared by the scenes, so the list survives a scene change. Leave **Shutdown source when not visible** and **Refresh browser when scene becomes active** unchecked on chat. Set **Page permissions** to **Read access to user information (current Scene Collection, Transitions)**. `Just Chatting`, `Be Right Back`, `Stream Ending`, and `BRB` keep lines up. Other scenes fade them after `messageLife` seconds (`messageFade` is the fade length).
 
-Use the **Scenes** tab in the config UI (or `scenes`, `chatEnabled`, `musicEnabled`, `layoutChat`, `layoutMusic`, `layoutGame` in `config.json`) to choose which layouts and sources Create / update scenes adds, and which chrome each layout shows. Off skips creation or hides that frame; existing OBS items stay. `layoutGame.justChatting` shows or hides the GAME well on Just Chatting.
+Use the **Features** tab for masters (chat, Now Playing, stream alerts, perks / reward alerts, moments, credits). Use **Scenes** (or `scenes`, `layoutChat`, `layoutMusic`, `layoutGame` in `config.json`) for which layouts Create / update scenes adds and which chrome each layout shows. Off skips creation or hides that frame; existing OBS items stay. `layoutGame.justChatting` shows or hides the GAME well on Just Chatting.
 
 If a browser source is gray instead of transparent, set Custom CSS on that source:
 
@@ -201,7 +210,7 @@ On wait, send `That reward is still on cooldown.` On no, send `%reward.message%`
 
 Alerts are a full-canvas browser source. Card size and position come from `alerts` in config (defaults 540×120 at 1010,180), so fireworks can bloom around the card. Streamer.bot changes the address when an event comes in. Connect OBS under **Servers/Clients**. In the config GUI **Setup → Streamer.bot** section, set the scene and source names, then **Download .sb** (or copy the import string) and Import in Streamer.bot. Actions land in group `Quality Stream Kit`. Defaults match starter scenes (`Alerts Scene` / `Alerts`); older packs used `[NS] Alerts` / `Alerts-BrowserSource`.
 
-The reward alert fills its browser source. The card drops from the top, bounces, and falls off the bottom. The card is 680px wide and stays centered, so on a 1080-wide vertical canvas it sits down the middle. The source is `RewardAlerts-BrowserSource`, full canvas, at `http://127.0.0.1:8765/rewardalert.html`. Match that source to the canvas. It listens for reward events on its own. Streamer.bot does not change this address.
+The reward alert fills its browser source. The card drops from the top, bounces, and falls off the bottom. Card size and position come from `rewardAlerts` in config. When `perks.enabled` is on, **Create / update scenes** adds a shared full-canvas `RewardAlerts` source on each layout scene (same pattern as `Alerts`), at `http://127.0.0.1:8765/rewardalert.html`. With perks off, that source is not created. It listens for reward events on its own. Streamer.bot does not change this address. Older installs named `RewardAlerts-BrowserSource` are still resized to full canvas when perks are on and you run Create / update scenes.
 
 `%user%` is the display name on Twitch and YouTube events. The random `id` makes OBS reload when the same person triggers twice.
 

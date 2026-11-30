@@ -165,6 +165,7 @@ function creditsConfig() {
     }
   });
   return {
+    enabled: raw.enabled !== false,
     cards: cards,
     thanks: String(raw.thanks != null ? raw.thanks : "THANK YOU FOR WATCHING!").trim() || "THANK YOU FOR WATCHING!",
     soon: String(raw.soon != null ? raw.soon : "SEE YOU SOON (I hope!)").trim() || "SEE YOU SOON (I hope!)",
@@ -174,6 +175,11 @@ function creditsConfig() {
 }
 
 function cardOn(credits, key) {
+  if (credits.enabled === false) return false;
+  if (key === "moments") {
+    const cfg = window.QAULITY_CONFIG || {};
+    if (cfg.momentsEnabled === false) return false;
+  }
   const card = credits.cards[key];
   return !!(card && card.enabled);
 }

@@ -171,6 +171,9 @@ class ThemeConfigTest(unittest.TestCase):
         cfg = bundle_config.normalize({})
         self.assertTrue(cfg["chatEnabled"])
         self.assertTrue(cfg["musicEnabled"])
+        self.assertTrue(cfg["alertsEnabled"])
+        self.assertTrue(cfg["momentsEnabled"])
+        self.assertTrue(cfg["credits"]["enabled"])
         self.assertEqual(
             cfg["scenes"],
             {
@@ -193,11 +196,17 @@ class ThemeConfigTest(unittest.TestCase):
         custom = bundle_config.normalize({
             "chatEnabled": False,
             "musicEnabled": "off",
+            "alertsEnabled": False,
+            "momentsEnabled": "0",
+            "credits": {"enabled": False},
             "scenes": {"brb": False, "alertsScene": False},
             "layoutMusic": {"justChatting": False},
         })
         self.assertFalse(custom["chatEnabled"])
         self.assertFalse(custom["musicEnabled"])
+        self.assertFalse(custom["alertsEnabled"])
+        self.assertFalse(custom["momentsEnabled"])
+        self.assertFalse(custom["credits"]["enabled"])
         self.assertFalse(custom["scenes"]["brb"])
         self.assertFalse(custom["scenes"]["alertsScene"])
         self.assertTrue(custom["scenes"]["justChatting"])

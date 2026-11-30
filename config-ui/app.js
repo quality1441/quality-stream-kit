@@ -33,6 +33,12 @@
   var btnObsSaveWs = document.getElementById("btn-obs-save-ws");
   var btnScenesGotoObs = document.getElementById("btn-scenes-goto-obs");
   var obsPollTimer = null;
+  var exportParent = document.getElementById("export-parent");
+  var exportStatus = document.getElementById("export-status");
+  var btnExportKit = document.getElementById("btn-export-kit");
+  var btnExportBackup = document.getElementById("btn-export-backup");
+  var btnExportOpen = document.getElementById("btn-export-open");
+  var lastExportPath = "";
   var btnSave = document.getElementById("btn-save");
   var btnReset = document.getElementById("btn-reset");
   var sectionNav = document.getElementById("section-nav");
@@ -428,6 +434,8 @@
     fillLines("hideNames", cfg.hideNames);
     setValue("chatEnabled", cfg.chatEnabled !== false);
     setValue("musicEnabled", cfg.musicEnabled !== false);
+    setValue("alertsEnabled", cfg.alertsEnabled !== false);
+    setValue("momentsEnabled", cfg.momentsEnabled !== false);
     var scenes = cfg.scenes || {};
     setValue("scenes.justChatting", scenes.justChatting !== false);
     setValue("scenes.brb", scenes.brb !== false);
@@ -446,7 +454,6 @@
     setValue("layoutMusic.streamEnding", layoutMusic.streamEnding !== false);
     var layoutGame = cfg.layoutGame || {};
     setValue("layoutGame.justChatting", layoutGame.justChatting !== false);
-    syncSceneDependents();
 
     var theme = cfg.theme || {};
     fillLines("theme.colors", theme.colors);
@@ -492,6 +499,7 @@
 
     var credits = cfg.credits || {};
     var cards = credits.cards || {};
+    setValue("credits.enabled", credits.enabled !== false);
     [
       "totals",
       "bits",
@@ -570,6 +578,7 @@
     ["bits", "donations", "gifts", "chat"].forEach(function (key) {
       setValue("rewardAlerts.titles." + key, rewardTitles[key] || "");
     });
+    syncSceneDependents();
     syncPosHandles();
     refreshStreamerBotUi();
     suppressDirty = false;
@@ -604,6 +613,8 @@
       hideNames: lines(get("hideNames").value),
       chatEnabled: get("chatEnabled").checked,
       musicEnabled: get("musicEnabled").checked,
+      alertsEnabled: get("alertsEnabled").checked,
+      momentsEnabled: get("momentsEnabled").checked,
       scenes: {
         justChatting: get("scenes.justChatting").checked,
         brb: get("scenes.brb").checked,
@@ -671,6 +682,7 @@
         },
       },
       credits: {
+        enabled: get("credits.enabled").checked,
         cards: {
           totals: {
             enabled: get("credits.cards.totals.enabled").checked,
@@ -923,25 +935,8 @@
   }
 
   function refreshStreamerBotUi() {
-    var ready = streamerBotReady();
-    if (alertsSbGate) alertsSbGate.hidden = ready;
-    if (!ready && togAlert.checked) {
-      togAlert.checked = false;
-    }
-    togAlert.disabled = !ready;
-    btnFireAlert.disabled = !ready;
-    var alertLabel = togAlert.closest("label");
-    var fireGroup = btnFireAlert.closest(".fire-group");
-    if (alertLabel) {
-      alertLabel.classList.toggle("is-locked", !ready);
-      alertLabel.title = ready
-        ? "Arm the alert overlay. Stay quiet until you press Fire or Streamer.bot would trigger it."
-        : SB_ALERT_DISABLED;
-    }
-    if (fireGroup) fireGroup.classList.toggle("is-locked", !ready);
-    btnFireAlert.title = ready
-      ? "Play the next sample alert once using the current Enter/Exit settings."
-      : SB_ALERT_DISABLED;
+    if (alertsSbGate) alertsSbGate.hidden = streamerBotReady();
+    syncPreviewOverlayLocks();
     renderStreamerBotUrls();
     syncOverlays(false);
   }
@@ -1004,6 +999,71 @@
 
   function setObsActionStatus(text) {
     if (obsActionStatus) obsActionStatus.textContent = text || "";
+  }
+
+  function setExportStatus(text) {
+    if (exportStatus) exportStatus.textContent = text || "";
+  }
+
+  function setLastExportPath(path) {
+    lastExportPath = path || "";
+    if (btnExportOpen) {
+      btnExportOpen.disabled = !lastExportPath;
+      btnExportOpen.title = lastExportPath
+        ? "Open " + lastExportPath
+        : "Open the last export folder in Explorer";
+    }
+  }
+
+  async function loadExportDefaults() {
+    var data = await api("/api/export");
+    if (exportParent && !exportParent.value && data && data.defaultParent) {
+      exportParent.placeholder = data.defaultParent;
+    }
+  }
+
+  async function runExport(mode) {
+    var label = mode === "backup" ? "Backup" : "Export kit";
+    setExportStatus(label + "…");
+    setStatus(label + "…", "busy");
+    var body = {
+      mode: mode,
+      config: readConfig(),
+    };
+    var parent = exportParent && exportParent.value.trim();
+    if (parent) body.destination = parent;
+    var data = await api("/api/export", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!data || !data.ok) {
+      throw new Error((data && data.error) || label + " failed");
+    }
+    setLastExportPath(data.path || "");
+    var warn = (data.warnings || []).join(" ");
+    var msg =
+      label +
+      " written to " +
+      data.path +
+      (data.checklist ? " (" + data.checklist + ")" : "") +
+      (warn ? " · " + warn : "");
+    setExportStatus(msg);
+    setStatus(msg, "ok");
+    return data;
+  }
+
+  async function openExportFolder() {
+    if (!lastExportPath) return;
+    var data = await api("/api/export/open", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path: lastExportPath }),
+    });
+    if (!data || !data.ok) {
+      throw new Error((data && data.error) || "Could not open folder");
+    }
+    setExportStatus("Opened " + lastExportPath);
   }
 
   function readObsWebsocket() {
@@ -1131,10 +1191,14 @@
     var reward = rewardBox();
     placeHandle(handleAlert, alert);
     placeHandle(handleReward, reward);
-    handleAlert.hidden = !(togAlert.checked && handlesVisible() && streamerBotReady());
-    handleReward.hidden = !(togReward.checked && handlesVisible());
-    if (togAlert.checked && streamerBotReady()) postAlertPos(alert);
-    if (togReward.checked) postRewardPos(reward);
+    handleAlert.hidden = !(
+      togAlert.checked &&
+      handlesVisible() &&
+      alertsPreviewArmed()
+    );
+    handleReward.hidden = !(togReward.checked && handlesVisible() && rewardsPreviewArmed());
+    if (togAlert.checked && alertsPreviewArmed()) postAlertPos(alert);
+    if (togReward.checked && rewardsPreviewArmed()) postRewardPos(reward);
   }
 
   function canvasPoint(clientX, clientY) {
@@ -1287,19 +1351,34 @@
   function setControlEnabled(input, on) {
     if (!input) return;
     input.disabled = !on;
-    var label = input.closest(".check");
+    var label = input.closest(".check") || input.closest("label");
     if (label) label.classList.toggle("is-locked", !on);
   }
 
   function syncSceneDependents() {
     var chatOn = get("chatEnabled").checked;
     var musicOn = get("musicEnabled").checked;
+    var alertsOn = get("alertsEnabled").checked;
+    var creditsOn = get("credits.enabled").checked;
+    var momentsOn = get("momentsEnabled").checked;
+    var perksOn = get("perks.enabled").checked;
     form.querySelectorAll("[data-dep-scene]").forEach(function (input) {
       var sceneOn = sceneMasterOn(input.getAttribute("data-dep-scene"));
       var ok = sceneOn;
       if (input.hasAttribute("data-dep-chat")) ok = ok && chatOn;
       if (input.hasAttribute("data-dep-music")) ok = ok && musicOn;
       setControlEnabled(input, ok);
+    });
+    form.querySelectorAll("[data-dep-alerts]").forEach(function (input) {
+      setControlEnabled(input, alertsOn);
+    });
+    form.querySelectorAll("[data-dep-credits]").forEach(function (input) {
+      var ok = creditsOn;
+      if (input.hasAttribute("data-dep-moments")) ok = ok && momentsOn;
+      setControlEnabled(input, ok);
+    });
+    form.querySelectorAll("[data-dep-perks]").forEach(function (input) {
+      setControlEnabled(input, perksOn);
     });
     syncPreviewLayoutOptions();
     syncPreviewOverlayLocks();
@@ -1327,6 +1406,24 @@
     }
   }
 
+  function alertsFeatureOn() {
+    var field = get("alertsEnabled");
+    return field ? field.checked : true;
+  }
+
+  function perksFeatureOn() {
+    var field = get("perks.enabled");
+    return field ? field.checked : true;
+  }
+
+  function alertsPreviewArmed() {
+    return alertsFeatureOn() && streamerBotReady();
+  }
+
+  function rewardsPreviewArmed() {
+    return perksFeatureOn();
+  }
+
   function syncPreviewOverlayLocks() {
     var chatOn = get("chatEnabled").checked;
     var musicOn = get("musicEnabled").checked;
@@ -1339,7 +1436,7 @@
         togChat.parentElement.classList.add("is-locked");
         togChat.parentElement.title = credits
           ? "Chat sits in the right column on scene layouts, not on Credits."
-          : "Chat is disabled under Scenes → Create in OBS.";
+          : "Chat is disabled under Features.";
       }
     } else {
       togChat.disabled = false;
@@ -1355,7 +1452,7 @@
       if (togMusic.parentElement) {
         togMusic.parentElement.classList.add("is-locked");
         togMusic.parentElement.title =
-          "Now Playing is disabled under Scenes → Create in OBS.";
+          "Now Playing is disabled under Features.";
       }
     } else {
       togMusic.disabled = false;
@@ -1365,6 +1462,44 @@
           "Show the Now Playing line over the layout (as when a music source is active).";
       }
     }
+
+    var alertOk = alertsPreviewArmed();
+    var alertReason = !alertsFeatureOn()
+      ? "Stream alerts are disabled under Features."
+      : SB_ALERT_DISABLED;
+    if (!alertOk && togAlert.checked) togAlert.checked = false;
+    togAlert.disabled = !alertOk;
+    btnFireAlert.disabled = !alertOk;
+    var alertLabel = togAlert.closest("label");
+    var alertFire = btnFireAlert.closest(".fire-group");
+    if (alertLabel) {
+      alertLabel.classList.toggle("is-locked", !alertOk);
+      alertLabel.title = alertOk
+        ? "Arm the alert overlay. Stay quiet until you press Fire or Streamer.bot would trigger it."
+        : alertReason;
+    }
+    if (alertFire) alertFire.classList.toggle("is-locked", !alertOk);
+    btnFireAlert.title = alertOk
+      ? "Play the next sample alert once using the current Enter/Exit settings."
+      : alertReason;
+
+    var rewardOk = rewardsPreviewArmed();
+    var rewardReason = "Perks / reward alerts are disabled under Features.";
+    if (!rewardOk && togReward.checked) togReward.checked = false;
+    togReward.disabled = !rewardOk;
+    btnFireReward.disabled = !rewardOk;
+    var rewardLabel = togReward.closest("label");
+    var rewardFire = btnFireReward.closest(".fire-group");
+    if (rewardLabel) {
+      rewardLabel.classList.toggle("is-locked", !rewardOk);
+      rewardLabel.title = rewardOk
+        ? "Arm the reward alert overlay. Stay quiet until you press Fire."
+        : rewardReason;
+    }
+    if (rewardFire) rewardFire.classList.toggle("is-locked", !rewardOk);
+    btnFireReward.title = rewardOk
+      ? "Play the next sample reward alert once using the current Enter/Exit settings."
+      : rewardReason;
   }
 
   function loadPreview() {
@@ -1422,13 +1557,13 @@
     );
     armOverlay(
       overlayAlert,
-      togAlert.checked && streamerBotReady(),
+      togAlert.checked && alertsPreviewArmed(),
       "/alert.html?overlay=1&v=" + bust,
       force
     );
     armOverlay(
       overlayReward,
-      togReward.checked,
+      togReward.checked && rewardsPreviewArmed(),
       "/rewardalert.html?overlay=1&v=" + bust,
       force
     );
@@ -1459,6 +1594,9 @@
     var cfg = await api("/api/config");
     applyConfig(cfg);
     await loadDeployLocal().catch(function () {
+      return null;
+    });
+    await loadExportDefaults().catch(function () {
       return null;
     });
     bust = Date.now();
@@ -1500,11 +1638,12 @@
   var SECTION_MAP = {
     brand: ["brand"],
     look: ["look"],
+    features: ["features"],
     scenes: ["scenes"],
     chat: ["chat"],
     alerts: ["alerts", "rewardAlerts"],
     ending: ["credits", "perks"],
-    setup: ["connections", "ports", "obs", "streamerBot"],
+    setup: ["connections", "ports", "pack", "obs", "streamerBot"],
   };
 
   function visibleFieldGroups() {
@@ -1741,6 +1880,10 @@
   }
 
   function fireAlert() {
+    if (!alertsFeatureOn()) {
+      setStatus("Stream alerts are disabled under Features.", "err");
+      return;
+    }
     if (!streamerBotReady()) {
       setStatus(SB_ALERT_DISABLED, "err");
       return;
@@ -1763,8 +1906,8 @@
   }
 
   function fireReward() {
-    if (!get("perks.enabled").checked) {
-      setStatus("Perks are disabled. Reward alerts stay off.", "err");
+    if (!rewardsPreviewArmed()) {
+      setStatus("Perks are disabled under Features. Reward alerts stay off.", "err");
       return;
     }
     var sample = Object.assign({}, REWARD_SAMPLES[rewardFireIndex % REWARD_SAMPLES.length], {
@@ -1829,6 +1972,30 @@
     btnSbCopy.addEventListener("click", function () {
       copyStreamerBotPack().catch(function (err) {
         setPackStatus(err.message || String(err));
+        setStatus(err.message || String(err), "err");
+      });
+    });
+  }
+  if (btnExportKit) {
+    btnExportKit.addEventListener("click", function () {
+      runExport("kit").catch(function (err) {
+        setExportStatus(err.message || String(err));
+        setStatus(err.message || String(err), "err");
+      });
+    });
+  }
+  if (btnExportBackup) {
+    btnExportBackup.addEventListener("click", function () {
+      runExport("backup").catch(function (err) {
+        setExportStatus(err.message || String(err));
+        setStatus(err.message || String(err), "err");
+      });
+    });
+  }
+  if (btnExportOpen) {
+    btnExportOpen.addEventListener("click", function () {
+      openExportFolder().catch(function (err) {
+        setExportStatus(err.message || String(err));
         setStatus(err.message || String(err), "err");
       });
     });

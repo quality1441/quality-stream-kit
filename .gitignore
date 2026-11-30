@@ -2,6 +2,7 @@ config.json
 deploy.local.json
 chat/chat-config.json
 chat/stats/
+exports/
 __pycache__/
 *.pyc
 _probe.py

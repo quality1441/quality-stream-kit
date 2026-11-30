@@ -384,6 +384,7 @@ def credits_from(data):
     soon = str(raw.get("soon") if raw.get("soon") is not None else DEFAULT_CREDITS_SOON).strip()
     empty = str(raw.get("empty") if raw.get("empty") is not None else DEFAULT_CREDITS_EMPTY).strip()
     return {
+        "enabled": _flag(raw.get("enabled"), True),
         "cards": cards,
         "thanks": thanks or DEFAULT_CREDITS_THANKS,
         "soon": soon or DEFAULT_CREDITS_SOON,
@@ -653,6 +654,8 @@ def normalize(data):
         "hideNames": hide,
         "chatEnabled": _flag(data.get("chatEnabled"), True),
         "musicEnabled": _flag(data.get("musicEnabled"), True),
+        "alertsEnabled": _flag(data.get("alertsEnabled"), True),
+        "momentsEnabled": _flag(data.get("momentsEnabled"), True),
         "scenes": scenes_from(data),
         "layoutChat": layout_chat_from(data),
         "layoutMusic": layout_music_from(data),
@@ -678,6 +681,8 @@ def write_brand_js():
         "theme": cfg["theme"],
         "layoutChat": cfg["layoutChat"],
         "layoutGame": cfg["layoutGame"],
+        "alertsEnabled": cfg["alertsEnabled"],
+        "momentsEnabled": cfg["momentsEnabled"],
         "perks": cfg["perks"],
         "credits": cfg["credits"],
         "alerts": cfg["alerts"],

@@ -23,6 +23,8 @@
   "hideCommands": true,
   "chatEnabled": true,
   "musicEnabled": true,
+  "alertsEnabled": true,
+  "momentsEnabled": true,
   "scenes": {
     "justChatting": true,
     "brb": true,
@@ -119,6 +121,7 @@
     }
   },
   "credits": {
+    "enabled": true,
     "cards": {
       "totals": { "enabled": true, "title": "Stream Summary" },
       "bits": { "enabled": true, "title": "Most Bits Today" },

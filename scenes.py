@@ -16,6 +16,8 @@ CHAT_W = 492
 CHAT_H = 1248
 ALERT_SCENE = "Alerts Scene"
 ALERT_SOURCE = "Alerts"
+REWARD_ALERT_SOURCE = "RewardAlerts"
+LEGACY_REWARD_ALERT_SOURCE = "RewardAlerts-BrowserSource"
 MUSIC_SOURCE = "Now Playing"
 MUSIC_ALIGN = 9
 CSS = "body { background-color: rgba(0, 0, 0, 0); margin: 0; overflow: hidden; }"
@@ -145,6 +147,8 @@ def _create_flags():
     layout_music = {}
     chat_enabled = True
     music_enabled = True
+    alerts_enabled = True
+    perks_enabled = True
     try:
         import bundle_config
         cfg = bundle_config.load()
@@ -159,9 +163,21 @@ def _create_flags():
             layout_music = raw_music
         chat_enabled = cfg.get("chatEnabled") is not False
         music_enabled = cfg.get("musicEnabled") is not False
+        alerts_enabled = cfg.get("alertsEnabled") is not False
+        perks = cfg.get("perks")
+        if isinstance(perks, dict):
+            perks_enabled = perks.get("enabled") is not False
     except Exception:
         pass
-    return scene_flags, layout_chat, layout_music, chat_enabled, music_enabled
+    return (
+        scene_flags,
+        layout_chat,
+        layout_music,
+        chat_enabled,
+        music_enabled,
+        alerts_enabled,
+        perks_enabled,
+    )
 
 
 def _place_music(scene, source, canvas_h):
@@ -183,11 +199,20 @@ def create(props, prop):
     names = set(_scene_names())
     scale_x, scale_y = _scale()
     chat_port, alert_port, music_port = _ports()
-    scene_flags, layout_chat, layout_music, chat_enabled, music_enabled = _create_flags()
+    (
+        scene_flags,
+        layout_chat,
+        layout_music,
+        chat_enabled,
+        music_enabled,
+        alerts_enabled,
+        perks_enabled,
+    ) = _create_flags()
     root = _root()
     made = []
     chat = None
     alerts = None
+    reward_alerts = None
     music = None
     canvas_w = scale_x * BASE_W
     canvas_h = scale_y * BASE_H
@@ -227,10 +252,22 @@ def create(props, prop):
                     False,
                     2,
                 )
-            if alerts is None:
+            if alerts_enabled and alerts is None:
                 alerts = _browser(
                     ALERT_SOURCE,
                     "http://127.0.0.1:%s/alert.html" % alert_port,
+                    False,
+                    int(BASE_W),
+                    int(BASE_H),
+                    False,
+                    False,
+                    0,
+                    True,
+                )
+            if perks_enabled and reward_alerts is None:
+                reward_alerts = _browser(
+                    REWARD_ALERT_SOURCE,
+                    "http://127.0.0.1:%s/rewardalert.html" % chat_port,
                     False,
                     int(BASE_W),
                     int(BASE_H),
@@ -254,8 +291,10 @@ def create(props, prop):
                 _place(scene, layout, 0, 0, scale_x, scale_y)
             if show_chat and chat is not None:
                 _place(scene, chat, CHAT_X * scale_x, CHAT_Y * scale_y, scale_x, scale_y)
-            if alerts is not None:
+            if alerts_enabled and alerts is not None:
                 _place(scene, alerts, 0, 0, scale_x, scale_y)
+            if perks_enabled and reward_alerts is not None:
+                _place(scene, reward_alerts, 0, 0, scale_x, scale_y)
             if show_music and music is not None:
                 _place_music(scene, music, canvas_h)
             if scene_name == "Stream Ending":
@@ -278,7 +317,7 @@ def create(props, prop):
             made.append(scene_name)
             names.add(scene_name)
 
-        if scene_flags.get("alertsScene", True) is False:
+        if not alerts_enabled or scene_flags.get("alertsScene", True) is False:
             obs.script_log(obs.LOG_INFO, "%s is disabled in config. Skipped." % ALERT_SCENE)
         elif ALERT_SCENE not in names:
             scene = obs.obs_scene_create(ALERT_SCENE)
@@ -304,21 +343,20 @@ def create(props, prop):
         else:
             obs.script_log(obs.LOG_INFO, "%s already exists. Left it alone." % ALERT_SCENE)
 
-        # Resize existing Alerts to full canvas so fireworks are not clipped.
-        sync_alerts = obs.obs_get_source_by_name(ALERT_SOURCE)
-        if sync_alerts is not None:
+        def _sync_fullscreen(source_name, url, log_label):
+            source = obs.obs_get_source_by_name(source_name)
+            if source is None:
+                return
             settings = obs.obs_data_create()
             obs.obs_data_set_bool(settings, "is_local_file", False)
-            obs.obs_data_set_string(
-                settings, "url", "http://127.0.0.1:%s/alert.html" % alert_port
-            )
+            obs.obs_data_set_string(settings, "url", url)
             obs.obs_data_set_int(settings, "width", int(BASE_W))
             obs.obs_data_set_int(settings, "height", int(BASE_H))
             obs.obs_data_set_bool(settings, "shutdown", False)
             obs.obs_data_set_bool(settings, "restart_when_active", False)
             obs.obs_data_set_int(settings, "webpage_control_level", 0)
             obs.obs_data_set_string(settings, "css", CSS)
-            obs.obs_source_update(sync_alerts, settings)
+            obs.obs_source_update(source, settings)
             obs.obs_data_release(settings)
             for scene_name in names:
                 scene_source = obs.obs_get_source_by_name(scene_name)
@@ -326,15 +364,64 @@ def create(props, prop):
                     continue
                 scene = obs.obs_scene_from_source(scene_source)
                 if scene is not None:
-                    _place_or_move(scene, sync_alerts, 0, 0, scale_x, scale_y)
+                    _place_or_move(scene, source, 0, 0, scale_x, scale_y)
                 obs.obs_source_release(scene_source)
-            obs.obs_source_release(sync_alerts)
-            obs.script_log(obs.LOG_INFO, "Alerts browser source set to full canvas for fireworks.")
+            obs.obs_source_release(source)
+            obs.script_log(obs.LOG_INFO, "%s browser source set to full canvas." % log_label)
+
+        # Add RewardAlerts onto existing layout scenes only when perks are on.
+        if perks_enabled:
+            if reward_alerts is None:
+                reward_alerts = _browser(
+                    REWARD_ALERT_SOURCE,
+                    "http://127.0.0.1:%s/rewardalert.html" % chat_port,
+                    False,
+                    int(BASE_W),
+                    int(BASE_H),
+                    False,
+                    False,
+                    0,
+                    True,
+                )
+            if reward_alerts is not None:
+                for scene_name, _filename, _layout_name, scene_key in SCENES:
+                    if scene_flags.get(scene_key, True) is False:
+                        continue
+                    if scene_name not in names:
+                        continue
+                    scene_source = obs.obs_get_source_by_name(scene_name)
+                    if scene_source is None:
+                        continue
+                    scene = obs.obs_scene_from_source(scene_source)
+                    if scene is not None:
+                        _place_or_move(scene, reward_alerts, 0, 0, scale_x, scale_y)
+                    obs.obs_source_release(scene_source)
+
+        # Resize existing Alerts / RewardAlerts to full canvas.
+        if alerts_enabled:
+            _sync_fullscreen(
+                ALERT_SOURCE,
+                "http://127.0.0.1:%s/alert.html" % alert_port,
+                "Alerts",
+            )
+        if perks_enabled:
+            _sync_fullscreen(
+                REWARD_ALERT_SOURCE,
+                "http://127.0.0.1:%s/rewardalert.html" % chat_port,
+                "RewardAlerts",
+            )
+            _sync_fullscreen(
+                LEGACY_REWARD_ALERT_SOURCE,
+                "http://127.0.0.1:%s/rewardalert.html" % chat_port,
+                LEGACY_REWARD_ALERT_SOURCE,
+            )
     finally:
         if chat is not None:
             obs.obs_source_release(chat)
         if alerts is not None:
             obs.obs_source_release(alerts)
+        if reward_alerts is not None:
+            obs.obs_source_release(reward_alerts)
         if music is not None:
             obs.obs_source_release(music)
     if made:

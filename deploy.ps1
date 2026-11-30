@@ -17,7 +17,7 @@ if (-not $Destination) {
 New-Item -ItemType Directory -Force -Path $Destination | Out-Null
 Write-Host "Copying to $Destination"
 
-$excludeDirs = @('chat\stats', '__pycache__', '.git')
+$excludeDirs = @('chat\stats', '__pycache__', '.git', 'exports')
 $files = Get-ChildItem -LiteralPath $Root -Recurse -File | Where-Object {
   $relative = $_.FullName.Substring($Root.Length).TrimStart('\')
   if ($relative -eq 'config.json' -or $relative -eq 'deploy.local.json') { return $false }
