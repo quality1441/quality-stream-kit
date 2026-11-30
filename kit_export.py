@@ -206,7 +206,7 @@ def build_install_text(cfg: dict[str, Any], mode: str, warnings: list[str]) -> s
         "",
         "Still manual:",
         "- OBS VLC sources named like musicSources in config.json",
-        "- Streamer.bot reward-command Fetch URL actions (see README)",
+        "- Streamer.bot reward-command Fetch URL actions (see docs/rewards.md)",
         "",
     ]
     if mode == "kit":

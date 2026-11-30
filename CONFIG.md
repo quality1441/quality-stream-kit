@@ -4,11 +4,13 @@
 
 You can edit it with the GUI (`config.cmd`) or by hand. After a manual edit, run `deploy.cmd`, or in OBS select the script and click **Restart services**. That rewrites `config.js`. Refresh layout browser sources to see brand and theme changes.
 
+Setup and how-tos: [docs/README.md](docs/README.md). Landing page: [README.md](README.md).
+
 [Discord](https://qaulity.s.gy/github) · [Patreon](https://www.patreon.com/cw/Qaulity)
 
 ## GUI
 
-Double-click `config.cmd` (or run `python config_gui.py`). It opens a local page, edits `config.json`, refreshes `config.js`, and previews layouts (including Credits). The UI is grouped by Brand / Look / Features / Scenes / Chat / Alerts / End of stream / Setup (`config.json` keys are unchanged). **Features** holds masters for chat, Now Playing, stream alerts, perks / reward alerts, moments, and credits. Checkboxes overlay chat, alert, reward alert, and now playing on the selected layout (locked when the matching feature is off). Close the terminal window to stop.
+Double-click `config.cmd` (or run `python config_gui.py`). It opens a local page, edits `config.json`, refreshes `config.js`, and previews layouts (including Credits). The UI is grouped by Brand / Look / Features / Scenes / Chat / Alerts / End of stream / Setup (`config.json` keys are unchanged). **Features** holds masters for chat, Now Playing, stream alerts, perks / reward alerts, moments, and credits. Checkboxes overlay chat, alert, reward alert, and now playing on the selected layout (locked when the matching feature is off). Close the terminal window to stop. Full install steps: [docs/setup.md](docs/setup.md).
 
 ### Export kit and Backup
 
