@@ -1,6 +1,6 @@
 # Quality Stream Kit
 
-A local stream kit for OBS with starter scenes, combined Twitch and YouTube chat, Streamer.bot alerts, daily leader rewards, ending credits, and a now-playing bar. One script starts the local pages. One config file (or the config UI) is the setup. Theme colors and motion live in that file. Spacing and type stay in CSS.
+A local stream kit for OBS with starter scenes, combined Twitch and YouTube chat, Streamer.bot alerts, daily leader rewards, ending credits, and a now-playing bar. One OBS script starts the local pages. Setup is `config.json` or the config GUI (Brand, Look, Features, Scenes, Chat, Alerts, End of stream, Setup). Feature masters turn whole systems on or off. Theme colors and motion live in config. Spacing and type stay in CSS. Export kit and Backup share a portable pack or a full PC dump.
 
 [Discord](https://qaulity.s.gy/github) · [Patreon](https://www.patreon.com/cw/Qaulity)
 
@@ -8,14 +8,14 @@ The pages listen on `127.0.0.1` only. They are not a public site.
 
 ## Setup
 
-1. Copy `config.example.json` to `config.json`, or double-click `config.cmd` to create it and open the config GUI (no OBS required). The GUI edits every `config.json` key, previews the layout scenes, and refreshes `config.js`. Manual key list: [CONFIG.md](CONFIG.md).
+1. Copy `config.example.json` to `config.json`, or double-click `config.cmd` to create it and open the config GUI (no OBS required). The GUI edits every `config.json` key, previews layouts and overlays, and refreshes `config.js`. Use **Features** for masters (chat, Now Playing, stream alerts, perks / reward alerts, moments, credits). Manual key list: [CONFIG.md](CONFIG.md).
 2. Set `channelName`, `channelMark`, and `tagline`. Those are the name on Be Right Back, Starting Soon, and Stream Ending.
 3. `twitchChannel` is the login in the channel URL, with no `#`.
 4. `youtubeChannelId` starts with `UC`. Leave it blank to turn YouTube chat off. `youtubeApiKey` is optional. Chat is read from the YouTube website first. The key is only the backup if that feed breaks, and it is the only thing that spends YouTube Data API quota. This pack does not call that API for viewers, credits, or moment links.
 5. `musicSources` must match the VLC source names in OBS. The defaults are `LoFi` and `High Intensity`.
-6. Copy `deploy.local.example.json` to `deploy.local.json` and set `destination` to the folder OBS should use. Optional `obsWebsocket` holds the OBS WebSocket host, port, and password for the config GUI (not committed).
+6. Copy `deploy.local.example.json` to `deploy.local.json` and set `destination` to the folder OBS should use. Optional `obsWebsocket` holds the OBS WebSocket host, port, and password for the config GUI (not committed). The destination only needs the OBS-area folders listed in `INSTALL.txt` if you keep the config GUI elsewhere.
 7. Run `deploy.cmd`. That copies the pack, leaves an existing `config.json` alone, and refreshes `config.js` from it.
-8. In OBS, enable **Tools → WebSocket Server**. Open the config GUI (`config.cmd`), go to **Setup → OBS**, paste the WebSocket password, then with OBS open click **Create / update scenes**. That adds only the scenes and sources enabled under **Scenes → Create in OBS** (layouts, `Alerts Scene`, Chat, Now Playing) when those names are missing. Existing OBS scenes are never deleted.
+8. In OBS, enable **Tools → WebSocket Server**. Open the config GUI (`config.cmd`), go to **Setup → OBS**, paste the WebSocket password, then with OBS open click **Create / update scenes**. That adds only what **Features** and **Scenes → Create in OBS** allow (layouts, `Alerts Scene`, Chat, Now Playing, Alerts, RewardAlerts) when those names are missing. Existing OBS scenes are never deleted.
 9. Close OBS. In the config GUI click **Create / update script**. That registers `qaulity_obs.py` in the current scene collection (and removes old separate `chat_obs` / `alerts_obs` / `music_obs` entries). Open OBS again. If the Python path under **Tools → Scripts** is empty, set it to `python.exe` (`py -0p` in PowerShell prints the path).
 
 You can still add the script and click **Create starter scenes** from the script properties by hand if you prefer.
@@ -35,9 +35,13 @@ After you edit `config.json`, run `deploy.cmd` again, or select the script and c
 
 ## Two places to edit
 
-`config.json` is who you are, how the tools connect, the theme, credits copy, and alerts: channel name, Twitch login, YouTube channel, the optional API key, ports, music source names, chat hide lists, `theme`, `perks`, `credits`, and `alerts`. Use `config.cmd` or edit the file by hand. Full key reference: [CONFIG.md](CONFIG.md). Set `perks.enabled` to `false` to hide prize labels and turn off reward alerts (the award line stays off too). Edit `credits.cards` to show or rename each banner, change `credits.thanks` / `credits.soon` for the end message, and use `alerts` / `rewardAlerts` for card position, titles, hold time, and fireworks.
+`config.json` is brand, connections, theme, feature masters, scene flags, credits copy, perks, and alerts. Use `config.cmd` or edit the file by hand. Full key reference: [CONFIG.md](CONFIG.md).
 
-`theme` is the shared palette and the motion on Be Right Back, Starting Soon, Stream Ending, Just Chatting, and the Now Playing line. The defaults are the rose, gold, and blue look. After you edit it, run `deploy.cmd` again, or click **Restart services**, then refresh those browser sources.
+**Features** (GUI tab, or these keys): `chatEnabled`, `musicEnabled`, `alertsEnabled`, `momentsEnabled`, `perks.enabled`, `credits.enabled`. Off skips new OBS sources for that system where Create / update scenes would add them, turns off moments chat commands when `momentsEnabled` is false, skips every credits banner when `credits.enabled` is false, and locks the matching preview overlays and Fire buttons. `perks.enabled: false` also hides prize labels and reward alerts. Fine-grained banners and per-scene chrome stay under **Scenes** and **End of stream**.
+
+Edit `credits.cards` to show or rename each banner, change `credits.thanks` / `credits.soon` for the end message, and use `alerts` / `rewardAlerts` for card position, titles, hold time, and fireworks.
+
+`theme` is the shared palette and the motion on Be Right Back, Starting Soon, Stream Ending, Just Chatting, and the Now Playing line. The defaults are the rose, gold, and blue look. Brand color fields (`nameColor`, `markColor`, `sceneNameColor`, `taglineColor`) and `backgroundOpacity` live under Look. After you edit theme or brand colors, run `deploy.cmd` again, or click **Restart services**, then refresh those browser sources.
 
 | Key | What it does |
 | --- | --- |
@@ -88,9 +92,9 @@ Finer layout still stays in CSS:
 | Just Chatting, Be Right Back, Starting Soon, Stream Ending | local files in `layouts/`, browser source **2560×1440** |
 | Chat | `http://127.0.0.1:8765/chat.html` |
 | Alerts | `http://127.0.0.1:8766/alert.html`, full canvas (card size from `alerts.width` / `height`) |
-| Reward alert | `http://127.0.0.1:8765/rewardalert.html`, full canvas (source `RewardAlerts`, added with starter scenes) |
-| Credits | `http://127.0.0.1:8765/endscreen.html` |
-| Now playing | added by the script when a scene has `LoFi` or `High Intensity` |
+| Reward alert | `http://127.0.0.1:8765/rewardalert.html`, full canvas (source `RewardAlerts`, when perks are on) |
+| Credits | `http://127.0.0.1:8765/endscreen.html` (honors `credits.enabled`) |
+| Now playing | added by the script when a scene has `LoFi` or `High Intensity` (and music is enabled) |
 
 Ports follow `config.json` when you change them. The table is the defaults.
 
@@ -112,6 +116,8 @@ Open `http://127.0.0.1:8765/chat.html?demo=1` and `http://127.0.0.1:8765/endscre
 
 ## Moments
 
+Requires `momentsEnabled` (Features → Moments). Off refuses `!moment` / `!moments` / `!vote` and skips the Moments credits card.
+
 Anyone in Twitch or YouTube chat can send `!moment the clutch` (`!moments` is the same). The title is the rest of the line. The command stays out of the on-stream chat. One person can file one every 30 seconds, up to 100 a day.
 
 `!vote` with nothing lists the commands and the moments filed today. `!vote 1` picks the first moment filed today. `!vote the clutch` picks that title, and a partial title works when only one moment matches. One person has one vote, and a later vote moves it. The command stays out of chat and does not count as a comment. The moment banner header ends with `(!vote)`.
@@ -121,6 +127,8 @@ The credits rank moments by votes. The banner is the favorite. A tie keeps the m
 The day file stores a Twitch link and a YouTube link to that second when each broadcast is known. The links are normal watch URLs, so you can open one later and cut the clip on the site. They are not drawn on the credits. A link stays blank if that platform is not live, Twitch past broadcasts are off, or the YouTube live is not archived.
 
 ## Credits
+
+Requires `credits.enabled` (Features → Credits). Off skips every ending banner even if individual cards are on.
 
 While you are live, the chat side records bits, new subs, gifted subs, gifted YouTube memberships, new YouTube memberships, Super Chats, comments, and moments. Biggest donation of the day combines YouTube Super Chats with Twitch charity donations from chat. Ko-fi and Streamlabs are not recorded. If the same person gives more than once in the same currency, those amounts add together, and the number by the name is that person's total. Stream totals add Twitch and YouTube into one number each. Most viewers is the two peaks added. Followers is the Twitch change plus YouTube subscribers. New subs is Twitch subs plus YouTube memberships. Gifted is the gift count from both platforms. If a viewer page cannot be read, that peak is left out of the sum instead of counting as 0. A Twitch follow or a YouTube subscribe is recorded by name when that alert plays. Someone who subscribes or joins a membership themselves is listed too. Gifted Twitch subs and gifted YouTube memberships share one banner, Most gifted of the day. Each one counts as a gift, on either platform. A tie keeps the person who reached that total first. Comments from every platform share Most comments of the day. One person wins. The number by the name is that person's comments, and the card ends with the chatter count. Moments from Twitch and YouTube share one favorite. Only the top moment wins.
 
@@ -207,6 +215,8 @@ http://127.0.0.1:8765/sound/horn?platform=%commandSource%&user=$urlEncode(%userN
 On wait, send `That reward is still on cooldown.` On no, send `%reward.message%`. Use a Twitch send-message sub-action when `%commandSource%` equals `twitch`, and a YouTube send-message sub-action when it equals `youtube`.
 
 ## Alerts
+
+Stream alerts need `alertsEnabled` (Features → Stream alerts). Off skips new Alerts sources and `Alerts Scene` on Create / update scenes, and locks Alert preview Fire. Reward alerts need `perks.enabled` (Features → Perks / reward alerts).
 
 Alerts are a full-canvas browser source. Card size and position come from `alerts` in config (defaults 540×120 at 1010,180), so fireworks can bloom around the card. Streamer.bot changes the address when an event comes in. Connect OBS under **Servers/Clients**. In the config GUI **Setup → Streamer.bot** section, set the scene and source names, then **Download .sb** (or copy the import string) and Import in Streamer.bot. Actions land in group `Quality Stream Kit`. Defaults match starter scenes (`Alerts Scene` / `Alerts`); older packs used `[NS] Alerts` / `Alerts-BrowserSource`.
 

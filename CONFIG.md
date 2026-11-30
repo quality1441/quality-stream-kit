@@ -8,7 +8,7 @@ You can edit it with the GUI (`config.cmd`) or by hand. After a manual edit, run
 
 ## GUI
 
-Double-click `config.cmd` (or run `python config_gui.py`). It opens a local page, edits `config.json`, refreshes `config.js`, and previews layouts (including Credits). The UI is grouped by Brand / Look / Scenes / Chat / Alerts / End of stream / Setup (`config.json` keys are unchanged). Checkboxes overlay chat, alert, reward alert, and now playing on the selected layout. Close the terminal window to stop.
+Double-click `config.cmd` (or run `python config_gui.py`). It opens a local page, edits `config.json`, refreshes `config.js`, and previews layouts (including Credits). The UI is grouped by Brand / Look / Features / Scenes / Chat / Alerts / End of stream / Setup (`config.json` keys are unchanged). **Features** holds masters for chat, Now Playing, stream alerts, perks / reward alerts, moments, and credits. Checkboxes overlay chat, alert, reward alert, and now playing on the selected layout (locked when the matching feature is off). Close the terminal window to stop.
 
 ### Export kit and Backup
 
