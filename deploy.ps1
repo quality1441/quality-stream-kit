@@ -1,6 +1,6 @@
-# Copy this bundle to the folder in deploy.local.json.
+# Copy the OBS runtime slice to the folder in deploy.local.json.
 # An existing config.json at the destination is left in place.
-# Stream-day files in chat\stats are not copied and are not deleted.
+# Stream-day files in chat\stats and chat-config.json are not copied.
 
 $ErrorActionPreference = 'Stop'
 $Root = $PSScriptRoot
@@ -14,18 +14,35 @@ if (-not $Destination) {
   throw "deploy.local.json needs a destination folder."
 }
 
-New-Item -ItemType Directory -Force -Path $Destination | Out-Null
-Write-Host "Copying to $Destination"
+$rootFiles = @('qaulity_obs.py', 'bundle_config.py', 'scenes.py')
+$dirs = @('layouts', 'chat', 'music', 'alerts', 'fonts')
+$skipNames = @('__pycache__', '.git', 'stats')
 
-$excludeDirs = @('chat\stats', '__pycache__', '.git', 'exports')
+function Should-Copy([string]$relative) {
+  $rel = $relative.Replace('/', '\')
+  $base = Split-Path -Leaf $rel
+  if ($base -eq 'config.json' -or $base -eq 'deploy.local.json' -or $base -eq 'chat-config.json') {
+    return $false
+  }
+  if ($base.EndsWith('.pyc')) { return $false }
+  if ($base.StartsWith('test_') -and $base.EndsWith('.py')) { return $false }
+  if ($base -ieq 'README.md') { return $false }
+  $parts = $rel.Split('\')
+  foreach ($part in $parts) {
+    if ($skipNames -contains $part) { return $false }
+  }
+  if ($parts.Length -eq 1) {
+    return $rootFiles -contains $rel
+  }
+  return $dirs -contains $parts[0]
+}
+
+New-Item -ItemType Directory -Force -Path $Destination | Out-Null
+Write-Host "Copying OBS runtime to $Destination"
+
 $files = Get-ChildItem -LiteralPath $Root -Recurse -File | Where-Object {
   $relative = $_.FullName.Substring($Root.Length).TrimStart('\')
-  if ($relative -eq 'config.json' -or $relative -eq 'deploy.local.json') { return $false }
-  foreach ($dir in $excludeDirs) {
-    if ($relative -eq $dir -or $relative.StartsWith($dir + '\')) { return $false }
-  }
-  if ($_.Extension -eq '.pyc') { return $false }
-  return $true
+  return Should-Copy $relative
 }
 
 foreach ($file in $files) {
@@ -57,7 +74,7 @@ if ($python) {
     Pop-Location
   }
 } else {
-  Write-Host "Python was not on PATH, so config.js was copied as-is."
+  Write-Host "Python was not on PATH, so config.js was not regenerated."
 }
 
 Write-Host "Next: config GUI OBS section, or Tools, Scripts, add $Destination\qaulity_obs.py"

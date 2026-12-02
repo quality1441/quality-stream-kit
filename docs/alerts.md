@@ -4,6 +4,8 @@ Stream alerts need `alertsEnabled` (Features → Stream alerts). Off skips new A
 
 Live follow / sub / raid / cheer style alerts are fired by [Streamer.bot](https://streamer.bot/) via OBS → Set Browser Source URL. Chat, reward leader cards, and now playing do not need Streamer.bot for that path.
 
+**Back up Streamer.bot** before importing. A fresh git clone does not include an `.sb` file; the config GUI builds it. An **Export kit** folder includes a generated `.sb` for sharing.
+
 ## Stream alerts
 
 Alerts are a full-canvas browser source. Card size and position come from `alerts` in config (defaults 540×120 at 1010,180), so fireworks can bloom around the card. Streamer.bot changes the address when an event comes in. Connect OBS under **Servers/Clients**. In the config GUI **Setup → Streamer.bot** section, set the scene and source names, then **Download .sb** (or copy the import string) and Import in Streamer.bot. Actions land in group `Quality Stream Kit`. Defaults match starter scenes (`Alerts Scene` / `Alerts`); older packs used `[NS] Alerts` / `Alerts-BrowserSource`.

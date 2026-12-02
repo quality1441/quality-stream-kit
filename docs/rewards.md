@@ -1,5 +1,7 @@
 # Reward commands
 
+Do this **after** the alerts pack from [alerts.md](alerts.md). Back up Streamer.bot before adding Fetch URL actions. Put `rewardItems` in `chat/chat-config.json` on the **OBS destination** (copy from `chat/chat-config.example.json`). Empty lists refuse every command.
+
 Each offered command is one item. [Streamer.bot](https://streamer.bot/) asks the chat server if that person holds the reward, then plays the item. The chat server does not play the sound, show the effect, or change the voice itself.
 
 | Command | Who can use it | Address |

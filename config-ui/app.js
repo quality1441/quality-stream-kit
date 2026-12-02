@@ -31,6 +31,8 @@
   var btnObsScenes = document.getElementById("btn-obs-scenes");
   var btnObsScript = document.getElementById("btn-obs-script");
   var btnObsSaveWs = document.getElementById("btn-obs-save-ws");
+  var btnObsDeploy = document.getElementById("btn-obs-deploy");
+  var btnObsBrowse = document.getElementById("btn-obs-browse");
   var btnScenesGotoObs = document.getElementById("btn-scenes-goto-obs");
   var obsPollTimer = null;
   var exportParent = document.getElementById("export-parent");
@@ -979,9 +981,9 @@
       pack.actionCount +
       " actions, delay " +
       pack.delayMs +
-      " ms). Import in Streamer.bot under group " +
+      " ms). Next: Import that file in Streamer.bot (group " +
       pack.group +
-      ".";
+      "), then check Streamer.bot ready.";
     setPackStatus(msg);
     setStatus(msg, "ok");
   }
@@ -992,7 +994,7 @@
     var msg =
       "Copied import string (" +
       pack.actionCount +
-      " actions). Paste into Streamer.bot Import.";
+      " actions). Next: Paste into Streamer.bot Import, then check Streamer.bot ready.";
     setPackStatus(msg);
     setStatus(msg, "ok");
   }
@@ -1094,18 +1096,32 @@
     }
   }
 
-  function applyDeployLocal(data) {
+  function applyDeployLocal(data, opts) {
     if (!data) return;
-    if (obsDestination) obsDestination.value = data.destination || "";
-    var ws = data.obsWebsocket || {};
-    if (obsWsHost) obsWsHost.value = ws.host || "127.0.0.1";
-    if (obsWsPort) obsWsPort.value = ws.port != null ? String(ws.port) : "4455";
-    if (obsWsPassword && ws.password != null) obsWsPassword.value = ws.password;
+    opts = opts || {};
+    var fillFields = opts.fillFields !== false;
+    if (fillFields) {
+      if (obsDestination && document.activeElement !== obsDestination) {
+        obsDestination.value = data.destination || "";
+      }
+      var ws = data.obsWebsocket || {};
+      if (obsWsHost && document.activeElement !== obsWsHost) {
+        obsWsHost.value = ws.host || "127.0.0.1";
+      }
+      if (obsWsPort && document.activeElement !== obsWsPort) {
+        obsWsPort.value = ws.port != null ? String(ws.port) : "4455";
+      }
+      if (obsWsPassword && ws.password != null && document.activeElement !== obsWsPassword) {
+        obsWsPassword.value = ws.password;
+      }
+    }
     var bits = [];
     if (!data.exists) {
-      bits.push(data.error || "deploy.local.json is missing");
+      bits.push(data.error || "Set a destination and save (creates deploy.local.json)");
+    } else if (!data.destination) {
+      bits.push("Set a deploy destination");
     } else if (!data.scriptReady) {
-      bits.push("Run deploy.cmd so qaulity_obs.py exists at the destination");
+      bits.push("Run deploy so qaulity_obs.py exists at the destination");
     } else {
       bits.push("Deploy pack found");
     }
@@ -1124,59 +1140,157 @@
   function startObsPoll() {
     stopObsPoll();
     obsPollTimer = window.setInterval(function () {
-      loadDeployLocal().catch(function () {
+      loadDeployLocal({ fillFields: false }).catch(function () {
         return null;
       });
-    }, 3000);
+    }, 5000);
   }
 
-  async function loadDeployLocal() {
+  async function loadDeployLocal(opts) {
     var data = await api("/api/deploy-local");
-    applyDeployLocal(data);
+    applyDeployLocal(data, opts);
     return data;
   }
 
+  function readObsDestination() {
+    return obsDestination ? String(obsDestination.value || "").trim() : "";
+  }
+
+  function requireObsDestination() {
+    var destination = readObsDestination();
+    if (!destination) {
+      throw new Error("Set a deploy destination folder first (Browse or type a path).");
+    }
+    return destination;
+  }
+
+  async function browseObsDestination() {
+    setObsActionStatus("Opening folder picker…");
+    var data = await api("/api/browse-folder", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ initial: readObsDestination() }),
+    });
+    if (data.cancelled || !data.path) {
+      setObsActionStatus("Browse cancelled.");
+      return;
+    }
+    if (obsDestination) obsDestination.value = data.path;
+    setObsActionStatus("Selected " + data.path + ". Save or Run deploy next.");
+    setStatus("Selected deploy destination", "ok");
+  }
+
   async function saveObsWebsocket() {
+    var destination = requireObsDestination();
     var data = await api("/api/deploy-local", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ obsWebsocket: readObsWebsocket() }),
+      body: JSON.stringify({
+        destination: destination,
+        obsWebsocket: readObsWebsocket(),
+      }),
     });
     applyDeployLocal(data);
-    setObsActionStatus("Saved WebSocket settings to deploy.local.json");
-    setStatus("Saved WebSocket settings", "ok");
+    setObsActionStatus("Saved destination and WebSocket settings to deploy.local.json");
+    setStatus("Saved destination and WebSocket settings", "ok");
+  }
+
+  async function runObsDeploy() {
+    var destination = requireObsDestination();
+    setObsActionStatus("Deploying pack…");
+    var data = await api("/api/deploy", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        destination: destination,
+        obsWebsocket: readObsWebsocket(),
+      }),
+    });
+    applyDeployLocal(data);
+    var msg =
+      "Deployed " +
+      (data.copied != null ? data.copied + " files" : "pack") +
+      " to " +
+      (data.destination || destination) +
+      (data.configCreated ? " (seeded config.json from example)" : "") +
+      ".";
+    setObsActionStatus(msg);
+    setStatus(msg, "ok");
   }
 
   async function createObsScenes() {
+    var destination = requireObsDestination();
+    var ok = window.confirm(
+      "Create / update scenes will add missing starter scenes to the current OBS collection.\n\n" +
+        "Have you duplicated or exported your OBS scene collection?\n\n" +
+        "Existing scenes with the same names are left alone (skipped)."
+    );
+    if (!ok) {
+      setObsActionStatus("Create / update scenes cancelled.");
+      return;
+    }
     setObsActionStatus("Creating scenes…");
     var data = await api("/api/obs/scenes", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         config: readConfig(),
+        destination: destination,
         obsWebsocket: readObsWebsocket(),
         saveWebsocket: true,
       }),
     });
-    var created = (data.created || []).join(", ") || "none";
-    var skipped = (data.skipped || []).join(", ") || "none";
-    var msg = "Scenes created: " + created + ". Skipped existing: " + skipped + ".";
+    var createdList = data.created || [];
+    var skippedList = data.skipped || [];
+    var created = createdList.join(", ") || "none";
+    var skipped = skippedList.join(", ") || "none";
+    var msg = "";
+    if (data.deployed) {
+      msg +=
+        "Deployed pack" +
+        (data.copied != null ? " (" + data.copied + " files)" : "") +
+        ". ";
+    }
+    msg += "Scenes created: " + created + ". Skipped existing: " + skipped + ".";
+    if (!createdList.length && skippedList.length) {
+      msg +=
+        " Nothing new was added. Rename or remove leftover scenes with those names, or use a fresh scene collection, then try again.";
+    }
     setObsActionStatus(msg);
-    setStatus(msg, "ok");
+    setStatus(msg, createdList.length || data.deployed ? "ok" : "err");
     await loadDeployLocal();
   }
 
   async function registerObsScript() {
+    var destination = requireObsDestination();
+    var ok = window.confirm(
+      "Create / update script edits the OBS scene collection while OBS is closed.\n\n" +
+        "If the destination has no pack yet, it deploys first.\n\n" +
+        "Have you duplicated or exported your OBS scene collection?\n\n" +
+        "Close OBS before continuing."
+    );
+    if (!ok) {
+      setObsActionStatus("Create / update script cancelled.");
+      return;
+    }
     setObsActionStatus("Updating script registration…");
     var data = await api("/api/obs/script", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        destination: destination,
         obsWebsocket: readObsWebsocket(),
         saveWebsocket: true,
       }),
     });
-    var msg = data.changed
+    var msg = "";
+    if (data.deployed) {
+      msg +=
+        "Deployed pack" +
+        (data.copied != null ? " (" + data.copied + " files)" : "") +
+        ". ";
+    }
+    msg += data.changed
       ? "Script registered at " +
         data.scriptPath +
         ". Open OBS to load it."
@@ -1505,9 +1619,9 @@
   function loadPreview() {
     var page = layoutSelect.value || "brb.html";
     if (page === "credits") {
-      preview.src = "/endscreen.html?demo=1&v=" + bust;
+      preview.src = "/endscreen.html?demo=1&preview=1&v=" + bust;
     } else {
-      preview.src = "/layouts/" + page + "?v=" + bust;
+      preview.src = "/layouts/" + page + "?preview=1&v=" + bust;
     }
     syncPreviewOverlayLocks();
     syncOverlays(true);
@@ -1593,9 +1707,6 @@
     setStatus("Loading…", "busy");
     var cfg = await api("/api/config");
     applyConfig(cfg);
-    await loadDeployLocal().catch(function () {
-      return null;
-    });
     await loadExportDefaults().catch(function () {
       return null;
     });
@@ -1728,7 +1839,9 @@
     return JSON.stringify(readConfig());
   }
 
-  function syncDirtyUi() {
+  var dirtyUiTimer = null;
+
+  function syncDirtyUiNow() {
     var dirty = !suppressDirty && savedSnapshot !== "" && snapshotConfig() !== savedSnapshot;
     if (btnSave) {
       btnSave.disabled = !dirty;
@@ -1745,9 +1858,21 @@
     }
   }
 
+  function syncDirtyUi() {
+    if (dirtyUiTimer) window.clearTimeout(dirtyUiTimer);
+    dirtyUiTimer = window.setTimeout(function () {
+      dirtyUiTimer = null;
+      syncDirtyUiNow();
+    }, 120);
+  }
+
   function markClean() {
     savedSnapshot = snapshotConfig();
-    syncDirtyUi();
+    if (dirtyUiTimer) {
+      window.clearTimeout(dirtyUiTimer);
+      dirtyUiTimer = null;
+    }
+    syncDirtyUiNow();
   }
 
   function showSection(sec, opts) {
@@ -2000,9 +2125,25 @@
       });
     });
   }
+  if (btnObsBrowse) {
+    btnObsBrowse.addEventListener("click", function () {
+      browseObsDestination().catch(function (err) {
+        setObsActionStatus(err.message || String(err));
+        setStatus(err.message || String(err), "err");
+      });
+    });
+  }
   if (btnObsSaveWs) {
     btnObsSaveWs.addEventListener("click", function () {
       saveObsWebsocket().catch(function (err) {
+        setObsActionStatus(err.message || String(err));
+        setStatus(err.message || String(err), "err");
+      });
+    });
+  }
+  if (btnObsDeploy) {
+    btnObsDeploy.addEventListener("click", function () {
+      runObsDeploy().catch(function (err) {
         setObsActionStatus(err.message || String(err));
         setStatus(err.message || String(err), "err");
       });

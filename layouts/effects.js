@@ -8,6 +8,9 @@
     };
   }
 
+  const previewLite = new URLSearchParams(location.search).get("preview") === "1";
+  if (previewLite) document.documentElement.classList.add("preview-lite");
+
   const look = window.QAULITY_THEME || {
     colors: ["#e06aa8", "#e2ac2b", "#49b7ef"],
     orbs: true,
@@ -20,12 +23,22 @@
   const motes = document.getElementById("motes");
   const orbs = document.getElementById("orbs");
   const classic = colors.length === 3 && colors[0] === "#e06aa8" && colors[1] === "#e2ac2b" && colors[2] === "#49b7ef";
+  const moteCount = previewLite
+    ? Math.min(look.motes ? look.moteCount : 0, 6)
+    : look.motes
+      ? look.moteCount
+      : 0;
+  const orbCount = previewLite
+    ? Math.min(look.orbs ? look.orbCount : 0, 3)
+    : look.orbs
+      ? look.orbCount
+      : 0;
 
   if (motes) {
-    motes.dataset.count = look.motes ? String(look.moteCount) : "0";
-    if (look.motes && look.moteCount > 0) {
+    motes.dataset.count = String(moteCount);
+    if (moteCount > 0) {
       const moteRand = rng(11);
-      for (let n = 0; n < look.moteCount; n += 1) {
+      for (let n = 0; n < moteCount; n += 1) {
         const el = document.createElement("i");
         const size = 4 + moteRand() * 8;
         const color = colors[(moteRand() * colors.length) | 0];
@@ -56,15 +69,15 @@
   ];
 
   if (orbs) {
-    const count = look.orbs ? look.orbCount : 0;
+    const count = orbCount;
     orbs.dataset.count = String(count);
     orbs.dataset.random = look.orbRandom ? "on" : "off";
     if (count > 0) {
       const orbRand = rng(71);
-      const stock = classic && !look.orbRandom && count === 9;
+      const stock = !previewLite && classic && !look.orbRandom && count === 9;
       for (let n = 0; n < count; n += 1) {
         const el = document.createElement("i");
-        const size = 340 + orbRand() * 220;
+        const size = (previewLite ? 180 : 340) + orbRand() * (previewLite ? 100 : 220);
         el.style.width = size + "px";
         el.style.height = size + "px";
         if (stock) {

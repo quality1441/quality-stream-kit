@@ -303,6 +303,12 @@ code {
   font-size: 0.86rem;
 }
 
+.setup-backup-callout {
+  color: color-mix(in srgb, var(--warn) 75%, var(--muted));
+  border-left: 3px solid color-mix(in srgb, var(--warn) 70%, transparent);
+  padding-left: 0.65rem;
+}
+
 .field-group {
   margin: 0 0 0.55rem;
   border: 1px solid var(--panel-edge);
@@ -484,6 +490,32 @@ textarea::placeholder {
 
 .hint::before {
   content: " · ";
+}
+
+.dest-field .dest-row {
+  display: flex;
+  gap: 0.45rem;
+  align-items: stretch;
+  margin-top: 0.35rem;
+}
+
+.dest-field .dest-row input {
+  flex: 1;
+  min-width: 0;
+  display: block;
+  width: auto;
+  margin-top: 0;
+  background: var(--field);
+  color: var(--ink);
+  border: 1px solid var(--panel-edge);
+  border-radius: 6px;
+  padding: 0.5rem 0.6rem;
+  font: inherit;
+}
+
+.dest-field .dest-row .btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 .row3 {

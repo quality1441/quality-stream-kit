@@ -7,3 +7,9 @@ __pycache__/
 *.pyc
 _probe.py
 _twitch_sample.html
+assets/review-frames/motion/
+assets/review-frames/config.js.capture-backup
+assets/review-frames/*.png
+assets/review/*.gif
+assets/review/*.mp4
+assets/review/*.png

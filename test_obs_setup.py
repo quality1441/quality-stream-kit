@@ -78,5 +78,52 @@ class WebsocketSettingsTest(unittest.TestCase):
         self.assertEqual(merged["obsWebsocket"]["password"], "secret")
 
 
+class DeployPackTest(unittest.TestCase):
+    def test_deploy_pack_copies_script_and_seeds_config(self):
+        root = os.path.abspath(os.path.dirname(__file__))
+        with tempfile.TemporaryDirectory() as tmp:
+            destination = os.path.join(tmp, "dest")
+            result = obs_setup.deploy_pack(root, {"destination": destination})
+            self.assertTrue(result["ok"])
+            self.assertTrue(result["configCreated"])
+            self.assertGreater(result["copied"], 0)
+            self.assertTrue(os.path.isfile(os.path.join(destination, "qaulity_obs.py")))
+            self.assertTrue(os.path.isfile(os.path.join(destination, "bundle_config.py")))
+            self.assertTrue(os.path.isfile(os.path.join(destination, "scenes.py")))
+            self.assertTrue(os.path.isfile(os.path.join(destination, "layouts", "brb.html")))
+            self.assertTrue(os.path.isfile(os.path.join(destination, "chat", "chat_obs.py")))
+            self.assertTrue(os.path.isfile(os.path.join(destination, "fonts", "Anton-Regular.ttf")))
+            self.assertTrue(os.path.isfile(os.path.join(destination, "config.json")))
+            self.assertTrue(os.path.isfile(os.path.join(destination, "config.js")))
+            self.assertFalse(os.path.isfile(os.path.join(destination, "deploy.local.json")))
+            self.assertFalse(os.path.isdir(os.path.join(destination, "config-ui")))
+            self.assertFalse(os.path.isfile(os.path.join(destination, "config_gui.py")))
+            self.assertFalse(os.path.isfile(os.path.join(destination, "test_obs_setup.py")))
+            self.assertFalse(os.path.isfile(os.path.join(destination, "chat", "test_daybook.py")))
+            self.assertFalse(os.path.isfile(os.path.join(destination, "alerts", "README.md")))
+
+    def test_resolve_destination_requires_folder(self):
+        with self.assertRaises(obs_setup.ObsSetupError):
+            obs_setup.resolve_destination(tempfile.gettempdir(), {"destination": ""})
+
+    def test_deploy_destination_rejects_missing_folder(self):
+        missing = os.path.join(tempfile.gettempdir(), "qaulity-missing-dest-" + str(os.getpid()))
+        with self.assertRaises(obs_setup.ObsSetupError) as ctx:
+            obs_setup.deploy_destination(
+                tempfile.gettempdir(), {"destination": missing}
+            )
+        self.assertIn("does not exist", str(ctx.exception))
+
+    def test_ensure_deployed_copies_when_missing(self):
+        root = os.path.abspath(os.path.dirname(__file__))
+        with tempfile.TemporaryDirectory() as tmp:
+            destination = os.path.join(tmp, "dest")
+            first = obs_setup.ensure_deployed(root, {"destination": destination})
+            self.assertTrue(first["deployed"])
+            self.assertTrue(os.path.isfile(os.path.join(destination, "qaulity_obs.py")))
+            second = obs_setup.ensure_deployed(root, {"destination": destination})
+            self.assertFalse(second["deployed"])
+
+
 if __name__ == "__main__":
     unittest.main()

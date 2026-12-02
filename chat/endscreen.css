@@ -120,6 +120,14 @@ body {
   animation-name: drift, orb-match;
 }
 
+html.preview-lite .fx-orbs i {
+  filter: none;
+  opacity: 0.45;
+}
+html.preview-lite .glow {
+  opacity: 0.55;
+}
+
 @keyframes orb-match {
   0%, 52%, 100% { opacity: 0.82; }
   16%, 34% { opacity: 0; }

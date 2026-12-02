@@ -10,6 +10,7 @@ import base64
 import hashlib
 import json
 import os
+import shutil
 import socket
 import struct
 import subprocess
@@ -72,18 +73,208 @@ def save_deploy_local(root: str, data: dict[str, Any]) -> dict[str, Any]:
     return data
 
 
-def deploy_destination(root: str, deploy: dict[str, Any] | None = None) -> str:
+def resolve_destination(root: str, deploy: dict[str, Any] | None = None) -> str:
     data = deploy if deploy is not None else load_deploy_local(root)
     destination = str(data.get("destination") or "").strip()
     if not destination:
         raise ObsSetupError("deploy.local.json needs a destination folder.")
-    destination = os.path.abspath(destination)
+    return os.path.abspath(destination)
+
+
+def deploy_destination(root: str, deploy: dict[str, Any] | None = None) -> str:
+    destination = resolve_destination(root, deploy)
+    if not os.path.isdir(destination):
+        raise ObsSetupError(
+            "Deploy destination does not exist: %s. Use Browse to pick a folder, then Run deploy."
+            % destination
+        )
     script_path = os.path.join(destination, SCRIPT_NAME)
     if not os.path.isfile(script_path):
         raise ObsSetupError(
-            "Deployed pack not found at %s. Run deploy.cmd first." % script_path
+            "No pack at %s (missing %s). Set the destination, Run deploy, then try again."
+            % (destination, SCRIPT_NAME)
         )
     return destination
+
+
+def ensure_deployed(root: str, deploy: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Return destination info; copy the pack first when qaulity_obs.py is missing."""
+    data = deploy if deploy is not None else load_deploy_local(root)
+    destination = resolve_destination(root, data)
+    script_path = os.path.join(destination, SCRIPT_NAME)
+    if os.path.isfile(script_path):
+        return {
+            "destination": os.path.abspath(destination),
+            "scriptPath": script_path.replace("\\", "/"),
+            "deployed": False,
+        }
+    result = deploy_pack(root, data)
+    return {
+        "destination": os.path.abspath(destination),
+        "scriptPath": result.get("scriptPath") or script_path.replace("\\", "/"),
+        "deployed": True,
+        "copied": result.get("copied"),
+        "configCreated": result.get("configCreated"),
+    }
+
+
+def browse_directory(initial: str = "") -> str:
+    """Open a native folder picker. Returns the chosen path, or empty if cancelled."""
+    if os.name != "nt":
+        raise ObsSetupError("Folder browse is only available on Windows.")
+    start = ""
+    candidate = str(initial or "").strip()
+    if candidate:
+        candidate = os.path.abspath(candidate)
+        if os.path.isdir(candidate):
+            start = candidate
+        else:
+            parent = os.path.dirname(candidate)
+            if parent and os.path.isdir(parent):
+                start = parent
+    # STA apartment is required for WinForms dialogs from this process.
+    lines = [
+        "Add-Type -AssemblyName System.Windows.Forms",
+        "$dialog = New-Object System.Windows.Forms.FolderBrowserDialog",
+        "$dialog.Description = 'Choose the Quality Stream Kit deploy destination'",
+        "$dialog.ShowNewFolderButton = $true",
+    ]
+    if start:
+        lines.append(
+            "$dialog.SelectedPath = '%s'" % start.replace("'", "''").replace("`", "``")
+        )
+    lines.extend(
+        [
+            "$result = $dialog.ShowDialog()",
+            "if ($result -ne [System.Windows.Forms.DialogResult]::OK) { exit 1 }",
+            "[Console]::Out.Write($dialog.SelectedPath)",
+        ]
+    )
+    completed = subprocess.run(
+        ["powershell", "-NoProfile", "-STA", "-Command", "; ".join(lines)],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=300,
+    )
+    if completed.returncode != 0:
+        return ""
+    return (completed.stdout or "").strip()
+
+
+
+# OBS destination only needs the runtime surface. Config GUI, docs, and tests stay in the pack folder.
+_DEPLOY_ROOT_FILES = frozenset(
+    {
+        "qaulity_obs.py",
+        "bundle_config.py",
+        "scenes.py",
+    }
+)
+_DEPLOY_DIRS = frozenset({"layouts", "chat", "music", "alerts", "fonts"})
+_DEPLOY_SKIP_NAMES = frozenset({"__pycache__", ".git", "stats"})
+_DEPLOY_SKIP_FILES = frozenset({"config.json", "deploy.local.json", "chat-config.json"})
+
+
+def _deploy_should_copy(relative: str) -> bool:
+    rel = relative.replace("\\", "/").lstrip("/")
+    if not rel or rel in _DEPLOY_SKIP_FILES:
+        return False
+    base = os.path.basename(rel)
+    if base in _DEPLOY_SKIP_FILES or base.endswith(".pyc"):
+        return False
+    if base.startswith("test_") and base.endswith(".py"):
+        return False
+    if base.lower() == "readme.md":
+        return False
+    parts = rel.split("/")
+    if any(part in _DEPLOY_SKIP_NAMES for part in parts):
+        return False
+    if len(parts) == 1:
+        return rel in _DEPLOY_ROOT_FILES
+    return parts[0] in _DEPLOY_DIRS
+
+
+def deploy_pack(root: str, deploy: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Copy OBS runtime files into deploy.local.json destination (same rules as deploy.ps1)."""
+    import bundle_config
+
+    root = os.path.abspath(root)
+    data = deploy if deploy is not None else load_deploy_local(root)
+    destination = resolve_destination(root, data)
+    os.makedirs(destination, exist_ok=True)
+    copied = 0
+    for dirpath, dirnames, filenames in os.walk(root):
+        rel_dir = os.path.relpath(dirpath, root)
+        if rel_dir == ".":
+            rel_dir = ""
+        keep = []
+        for name in list(dirnames):
+            candidate = "%s/%s" % (rel_dir, name) if rel_dir else name
+            candidate = candidate.replace("\\", "/")
+            top = candidate.split("/", 1)[0]
+            if name in _DEPLOY_SKIP_NAMES:
+                continue
+            if rel_dir == "":
+                if name not in _DEPLOY_DIRS:
+                    continue
+            elif top not in _DEPLOY_DIRS:
+                continue
+            keep.append(name)
+        dirnames[:] = keep
+        for name in filenames:
+            relative = "%s/%s" % (rel_dir, name) if rel_dir else name
+            relative = relative.replace("\\", "/")
+            if not _deploy_should_copy(relative):
+                continue
+            source = os.path.join(dirpath, name)
+            target = os.path.join(destination, relative.replace("/", os.sep))
+            parent = os.path.dirname(target)
+            if parent:
+                os.makedirs(parent, exist_ok=True)
+            shutil.copy2(source, target)
+            copied += 1
+
+    dest_config = os.path.join(destination, "config.json")
+    config_created = False
+    if not os.path.isfile(dest_config):
+        example = os.path.join(root, "config.example.json")
+        if not os.path.isfile(example):
+            raise ObsSetupError("Missing config.example.json; cannot seed destination config.")
+        shutil.copy2(example, dest_config)
+        config_created = True
+
+    with open(dest_config, encoding="utf-8") as handle:
+        raw = json.load(handle)
+    cfg = bundle_config.normalize(raw if isinstance(raw, dict) else {})
+    brand_path = os.path.join(destination, "config.js")
+    payload = {
+        "channelName": cfg["channelName"],
+        "channelMark": cfg["channelMark"],
+        "tagline": cfg["tagline"],
+        "theme": cfg["theme"],
+        "layoutChat": cfg["layoutChat"],
+        "layoutGame": cfg["layoutGame"],
+        "alertsEnabled": cfg.get("alertsEnabled", True),
+        "momentsEnabled": cfg.get("momentsEnabled", True),
+        "perks": cfg["perks"],
+        "credits": cfg["credits"],
+        "alerts": cfg["alerts"],
+        "rewardAlerts": cfg["rewardAlerts"],
+        "messageLife": cfg["messageLife"],
+        "messageFade": cfg["messageFade"],
+    }
+    text = "window.QAULITY_CONFIG = %s;\n" % json.dumps(payload, ensure_ascii=False)
+    with open(brand_path, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(text)
+
+    return {
+        "ok": True,
+        "destination": destination.replace("\\", "/"),
+        "copied": copied,
+        "configCreated": config_created,
+        "scriptPath": os.path.join(destination, SCRIPT_NAME).replace("\\", "/"),
+    }
 
 
 def websocket_settings(deploy: dict[str, Any]) -> dict[str, Any]:
@@ -159,23 +350,89 @@ def scene_collection_path() -> str:
     return path
 
 
-def obs_is_running() -> bool:
-    names = {"obs64.exe", "obs32.exe", "obs.exe"}
+_OBS_PROCESS_NAMES = frozenset({"obs64.exe", "obs32.exe", "obs.exe"})
+_OBS_RUNNING_CACHE: tuple[float, bool] | None = None
+_OBS_RUNNING_TTL_SEC = 1.5
+
+
+def _obs_is_running_toolhelp() -> bool | None:
+    """Fast Windows process scan. Returns None if Toolhelp is unavailable."""
+    if os.name != "nt":
+        return None
     try:
-        completed = subprocess.run(
-            ["tasklist", "/FO", "CSV", "/NH"],
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=10,
-        )
-    except (OSError, subprocess.TimeoutExpired):
-        return False
-    for line in (completed.stdout or "").splitlines():
-        parts = [item.strip().strip('"') for item in line.split(",")]
-        if parts and parts[0].lower() in names:
-            return True
+        import ctypes
+        from ctypes import wintypes
+    except ImportError:
+        return None
+
+    th32cs_snapprocess = 0x00000002
+    invalid_handle_value = ctypes.c_void_p(-1).value
+
+    class ProcessEntry32W(ctypes.Structure):
+        _fields_ = [
+            ("dwSize", wintypes.DWORD),
+            ("cntUsage", wintypes.DWORD),
+            ("th32ProcessID", wintypes.DWORD),
+            ("th32DefaultHeapID", ctypes.POINTER(ctypes.c_ulong)),
+            ("th32ModuleID", wintypes.DWORD),
+            ("cntThreads", wintypes.DWORD),
+            ("th32ParentProcessID", wintypes.DWORD),
+            ("pcPriClassBase", ctypes.c_long),
+            ("dwFlags", wintypes.DWORD),
+            ("szExeFile", wintypes.WCHAR * 260),
+        ]
+
+    kernel32 = ctypes.windll.kernel32
+    snapshot = kernel32.CreateToolhelp32Snapshot(th32cs_snapprocess, 0)
+    if snapshot == invalid_handle_value:
+        return None
+    try:
+        entry = ProcessEntry32W()
+        entry.dwSize = ctypes.sizeof(ProcessEntry32W)
+        if not kernel32.Process32FirstW(snapshot, ctypes.byref(entry)):
+            return False
+        while True:
+            if entry.szExeFile.lower() in _OBS_PROCESS_NAMES:
+                return True
+            if not kernel32.Process32NextW(snapshot, ctypes.byref(entry)):
+                return False
+    finally:
+        kernel32.CloseHandle(snapshot)
+
+
+def _obs_is_running_tasklist() -> bool:
+    # Prefer filtered queries; a full tasklist dump is much slower on Windows.
+    for name in sorted(_OBS_PROCESS_NAMES):
+        try:
+            completed = subprocess.run(
+                ["tasklist", "/FI", "IMAGENAME eq %s" % name, "/FO", "CSV", "/NH"],
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=5,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        for line in (completed.stdout or "").splitlines():
+            parts = [item.strip().strip('"') for item in line.split(",")]
+            if parts and parts[0].lower() == name:
+                return True
     return False
+
+
+def obs_is_running(force: bool = False) -> bool:
+    global _OBS_RUNNING_CACHE
+    now = time.monotonic()
+    if not force and _OBS_RUNNING_CACHE is not None:
+        stamped, value = _OBS_RUNNING_CACHE
+        if now - stamped < _OBS_RUNNING_TTL_SEC:
+            return value
+    detected = _obs_is_running_toolhelp()
+    if detected is None:
+        detected = _obs_is_running_tasklist()
+    _OBS_RUNNING_CACHE = (now, bool(detected))
+    return bool(detected)
+
 
 
 def _norm_path(path: str) -> str:
@@ -254,7 +511,8 @@ def register_script(root: str, deploy: dict[str, Any] | None = None) -> dict[str
         raise ObsSetupError(
             "OBS is running. Close OBS first, then Create / update script, then open OBS again."
         )
-    destination = deploy_destination(root, deploy)
+    ensured = ensure_deployed(root, deploy)
+    destination = ensured["destination"]
     script_path = os.path.join(destination, SCRIPT_NAME)
     collection = scene_collection_path()
     with open(collection, encoding="utf-8") as handle:
@@ -281,6 +539,9 @@ def register_script(root: str, deploy: dict[str, Any] | None = None) -> dict[str
         "scriptPath": script_path.replace("\\", "/"),
         "collectionPath": collection.replace("\\", "/"),
         "scriptCount": len(merged),
+        "deployed": bool(ensured.get("deployed")),
+        "copied": ensured.get("copied"),
+        "configCreated": ensured.get("configCreated"),
     }
 
 
@@ -729,7 +990,8 @@ def create_starter_scenes(
     deploy: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     data = deploy if deploy is not None else load_deploy_local(root)
-    destination = deploy_destination(root, data)
+    ensured = ensure_deployed(root, data)
+    destination = ensured["destination"]
     ws = websocket_settings(data)
     chat_port, alert_port, music_port = _ports_from_config(cfg)
     scene_flags = cfg.get("scenes") if isinstance(cfg.get("scenes"), dict) else {}
@@ -990,4 +1252,7 @@ def create_starter_scenes(
         "created": created,
         "skipped": skipped,
         "destination": destination.replace("\\", "/"),
+        "deployed": bool(ensured.get("deployed")),
+        "copied": ensured.get("copied"),
+        "configCreated": ensured.get("configCreated"),
     }

@@ -4,7 +4,7 @@
 
 You can edit it with the GUI (`config.cmd`) or by hand. After a manual edit, run `deploy.cmd`, or in OBS select the script and click **Restart services**. That rewrites `config.js`. Refresh layout browser sources to see brand and theme changes.
 
-Setup and how-tos: [docs/README.md](docs/README.md). Landing page: [README.md](README.md).
+Setup and how-tos: [docs/README.md](docs/README.md) (start with [docs/setup.md](docs/setup.md) and [docs/next-steps.md](docs/next-steps.md)). Landing page: [README.md](README.md).
 
 [Discord](https://qaulity.s.gy/github) · [Patreon](https://www.patreon.com/cw/Qaulity)
 
@@ -21,7 +21,7 @@ Setup → **Export & backup** writes a timestamped folder (default parent `expor
 | Export kit | `INSTALL.txt` | Pack files, redacted `config.json` (`youtubeApiKey` cleared), `config.js`, `quality-stream-kit-alerts.sb`. Omits `deploy.local.json`, `chat/chat-config.json`, `chat/stats/`. |
 | Backup | `RESTORE.txt` | Pack files, live `config.json`, `deploy.local.json`, `chat/chat-config.json` and `chat/stats/` when present, `.sb`. Copies the OBS scene collection under `obs/` when OBS is closed. |
 
-`INSTALL.txt` / `RESTORE.txt` list which folders belong in the OBS destination (`layouts/`, `chat/`, `music/`, `alerts/`, plus `qaulity_obs.py`, `bundle_config.py`, `scenes.py`, `config.json`, `config.js`) and what you can leave out (`config-ui/`, export tools, tests, docs).
+`INSTALL.txt` / `RESTORE.txt` list which folders belong in the OBS destination (`layouts/`, `chat/`, `music/`, `alerts/`, `fonts/`, plus `qaulity_obs.py`, `bundle_config.py`, `scenes.py`, `config.json`, `config.js`) and what you can leave out (`config-ui/`, export tools, tests, docs). **Run deploy** already copies only that runtime slice.
 
 There is no guided Apply. Use the checklist plus Setup → OBS / Streamer.bot. `exports/` is gitignored.
 

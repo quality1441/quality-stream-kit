@@ -2,6 +2,9 @@
   const host = document.getElementById("shapes");
   if (!host) return;
 
+  const previewLite = new URLSearchParams(location.search).get("preview") === "1";
+  if (previewLite) document.documentElement.classList.add("preview-lite");
+
   const look = window.QAULITY_THEME || {
     shapes: ["circle", "square", "triangle"],
     shapeShow: "both",
@@ -12,6 +15,13 @@
     collision: true,
     collisionClear: true
   };
+  if (previewLite) {
+    look.collision = false;
+    look.collisionClear = false;
+    look.shapeExtrude = false;
+    look.shapeBevel = false;
+    look.shapeTilt = false;
+  }
   const SVG_SHAPES = {
     triangle: true,
     diamond: true,
@@ -538,8 +548,14 @@
   }
 
   show();
-  if ((look.shapeWhere || "both") !== "center") window.requestAnimationFrame(tick);
+  // Config GUI preview skips the physics loop; CSS handles center spin and that is enough.
+  if (!previewLite && (look.shapeWhere || "both") !== "center") {
+    window.requestAnimationFrame(tick);
+  }
   if (!locked && look.shapeCycle && modes.length > 1) {
-    window.setInterval(pulse, (look.shapeCycleSeconds || 10) * 1000);
+    window.setInterval(
+      pulse,
+      (look.shapeCycleSeconds || 10) * 1000 * (previewLite ? 2 : 1)
+    );
   }
 })();

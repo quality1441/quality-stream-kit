@@ -346,6 +346,24 @@ body.no-chat .game-well {
   animation-name: drift, orb-match;
 }
 
+/* Config GUI preview: drop expensive blur/shadows so the editor stays responsive.
+   Keep glow/stage contrast close to stream; do not wash the lockup out. */
+html.preview-lite .fx-orbs i {
+  filter: blur(18px);
+  opacity: 0.7;
+}
+html.preview-lite .glow {
+  opacity: 0.9;
+}
+html.preview-lite .shape-field .geo,
+html.preview-lite #floaters .geo {
+  filter: none !important;
+}
+html.preview-lite .game-well,
+html.preview-lite .chat-column {
+  animation: none;
+}
+
 @keyframes orb-match {
   0%, 52%, 100% { opacity: 0.82; }
   16%, 34% { opacity: 0; }

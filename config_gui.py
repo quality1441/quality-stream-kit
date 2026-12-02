@@ -227,12 +227,63 @@ class Handler(BaseHTTPRequestHandler):
                 status, body, ctype = _json_bytes(deploy_local_payload())
                 self._send(status, body, ctype)
                 return
+            if path == "/api/browse-folder":
+                data = self._read_json()
+                if not isinstance(data, dict):
+                    data = {}
+                chosen = obs_setup.browse_directory(str(data.get("initial") or "").strip())
+                status, body, ctype = _json_bytes(
+                    {"ok": True, "path": chosen, "cancelled": not bool(chosen)}
+                )
+                self._send(status, body, ctype)
+                return
+            if path == "/api/deploy":
+                data = self._read_json()
+                if not isinstance(data, dict):
+                    data = {}
+                try:
+                    deploy = obs_setup.load_deploy_local(ROOT)
+                except obs_setup.ObsSetupError:
+                    deploy = {
+                        "destination": "",
+                        "obsWebsocket": {
+                            "host": "127.0.0.1",
+                            "port": 4455,
+                            "password": "",
+                        },
+                    }
+                if data.get("destination") is not None:
+                    deploy["destination"] = str(data.get("destination") or "").strip()
+                deploy = obs_setup.merge_deploy_websocket(deploy, data.get("obsWebsocket"))
+                if not str(deploy.get("destination") or "").strip():
+                    raise obs_setup.ObsSetupError(
+                        "Set a deploy destination first, then Run deploy."
+                    )
+                obs_setup.save_deploy_local(ROOT, deploy)
+                result = obs_setup.deploy_pack(ROOT, deploy)
+                payload = deploy_local_payload()
+                payload.update(result)
+                status, body, ctype = _json_bytes(payload)
+                self._send(status, body, ctype)
+                return
             if path == "/api/obs/scenes":
                 data = self._read_json()
                 if not isinstance(data, dict):
                     raise ValueError("Body must be a JSON object")
                 cfg = bundle_config.normalize(data.get("config") if isinstance(data.get("config"), dict) else data)
-                deploy = obs_setup.load_deploy_local(ROOT)
+                try:
+                    deploy = obs_setup.load_deploy_local(ROOT)
+                except obs_setup.ObsSetupError:
+                    deploy = {
+                        "destination": "",
+                        "obsWebsocket": {
+                            "host": "127.0.0.1",
+                            "port": 4455,
+                            "password": "",
+                        },
+                    }
+                if data.get("destination") is not None:
+                    deploy["destination"] = str(data.get("destination") or "").strip()
                 deploy = obs_setup.merge_deploy_websocket(deploy, data.get("obsWebsocket"))
                 if data.get("saveWebsocket"):
                     obs_setup.save_deploy_local(ROOT, deploy)
@@ -244,13 +295,22 @@ class Handler(BaseHTTPRequestHandler):
                 data = self._read_json()
                 if not isinstance(data, dict):
                     data = {}
-                deploy = obs_setup.load_deploy_local(ROOT)
-                if isinstance(data.get("obsWebsocket"), dict) or data.get("destination") is not None:
-                    if data.get("destination") is not None:
-                        deploy["destination"] = str(data.get("destination") or "").strip()
-                    deploy = obs_setup.merge_deploy_websocket(deploy, data.get("obsWebsocket"))
-                    if data.get("saveWebsocket"):
-                        obs_setup.save_deploy_local(ROOT, deploy)
+                try:
+                    deploy = obs_setup.load_deploy_local(ROOT)
+                except obs_setup.ObsSetupError:
+                    deploy = {
+                        "destination": "",
+                        "obsWebsocket": {
+                            "host": "127.0.0.1",
+                            "port": 4455,
+                            "password": "",
+                        },
+                    }
+                if data.get("destination") is not None:
+                    deploy["destination"] = str(data.get("destination") or "").strip()
+                deploy = obs_setup.merge_deploy_websocket(deploy, data.get("obsWebsocket"))
+                if data.get("saveWebsocket"):
+                    obs_setup.save_deploy_local(ROOT, deploy)
                 result = obs_setup.register_script(ROOT, deploy)
                 status, body, ctype = _json_bytes({"ok": True, **result})
                 self._send(status, body, ctype)

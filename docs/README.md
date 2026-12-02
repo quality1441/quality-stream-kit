@@ -4,9 +4,10 @@ Guides for Quality Stream Kit. The GitHub front page is [README.md](../README.md
 
 | Guide | Topics |
 | --- | --- |
-| [Setup](setup.md) | Full install, deploy, OBS sources, Features, theme tips |
-| [Alerts](alerts.md) | Streamer.bot alert pack, URL table, reward alerts, sounds |
-| [Rewards](rewards.md) | Leader chat commands, `rewardItems`, Streamer.bot Fetch URL |
-| [Credits and moments](credits-moments.md) | Ending credits rules, `!moment` / `!vote`, day files |
+| [Setup](setup.md) | Backups, install, deploy, OBS sources |
+| [Next steps](next-steps.md) | Music VLC, captures, rewards, VIP, Chat/Credits flags |
+| [Alerts](alerts.md) | Streamer.bot alert pack, URL table, reward alerts |
+| [Rewards](rewards.md) | Leader chat commands, `rewardItems`, Fetch URL |
+| [Credits and moments](credits-moments.md) | Ending credits, `!moment` / `!vote`, day files |
 
 [Discord](https://qaulity.s.gy/github) · [Patreon](https://www.patreon.com/cw/Qaulity)

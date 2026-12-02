@@ -631,18 +631,26 @@
         <details class="field-group" id="fg-obs">
           <summary>OBS</summary>
           <div class="field-group-body">
+            <p class="sec-help setup-backup-callout">
+              Back up first: duplicate or export your OBS scene collection before Create / update scenes or Create / update script.
+              Those steps are hard to undo by hand.
+            </p>
             <p class="sec-help">
-              Two separate actions. Scenes need OBS open. The script list can only be written while OBS is closed
+              Edit this pack folder here; OBS loads the <strong>destination</strong> copy after deploy.
+              Scenes need OBS open. The script list can only be written while OBS is closed
               (OBS overwrites that file on quit).
             </p>
             <ol class="setup-steps">
-              <li>Run <code>deploy.cmd</code> so the destination has <code>qaulity_obs.py</code>.</li>
+              <li>Set destination below (Browse), then save WebSocket settings.</li>
               <li>Enable <strong>Tools → WebSocket Server</strong> in OBS and put the password below (saved in <code>deploy.local.json</code> only).</li>
-              <li>With OBS open, click <strong>Create / update scenes</strong>.</li>
-              <li>Close OBS, click <strong>Create / update script</strong>, then open OBS again.</li>
+              <li>Close OBS, click <strong>Create / update script</strong> (deploys the pack first if needed).</li>
+              <li>Open OBS, click <strong>Create / update scenes</strong>, then continue setup.</li>
             </ol>
-            <label>Deploy destination <span class="hint">from deploy.local.json</span>
-              <input id="obs-destination" type="text" spellcheck="false" readonly>
+            <label class="dest-field">Deploy destination <span class="hint">folder OBS should load; saved in deploy.local.json</span>
+              <span class="dest-row">
+                <input id="obs-destination" type="text" spellcheck="false" placeholder="C:\OBS\quality-stream-kit">
+                <button type="button" id="btn-obs-browse" class="btn ghost" title="Choose a folder in Explorer">Browse…</button>
+              </span>
             </label>
             <div class="row3">
               <label>WebSocket host
@@ -657,9 +665,10 @@
             </div>
             <p id="obs-status-line" class="field-hint" aria-live="polite"></p>
             <div class="sb-pack-actions">
-              <button type="button" id="btn-obs-scenes" class="btn">Create / update scenes</button>
+              <button type="button" id="btn-obs-save-ws" class="btn ghost">Save destination &amp; WebSocket</button>
+              <button type="button" id="btn-obs-deploy" class="btn">Run deploy</button>
               <button type="button" id="btn-obs-script" class="btn">Create / update script</button>
-              <button type="button" id="btn-obs-save-ws" class="btn ghost">Save WebSocket settings</button>
+              <button type="button" id="btn-obs-scenes" class="btn">Create / update scenes</button>
             </div>
             <p id="obs-action-status" class="field-hint" aria-live="polite"></p>
           </div>
@@ -670,6 +679,9 @@
         <details class="field-group">
           <summary>Streamer.bot</summary>
           <div class="field-group-body">
+            <p class="sec-help setup-backup-callout">
+              Back up Streamer.bot before Import. The alert <code>.sb</code> is built here (not checked into the git repo).
+            </p>
             <p class="sec-help">
               Live alerts (follow, sub, raid, cheer, and the rest) are fired by Streamer.bot:
               it receives the platform event, then sets the OBS Alerts browser source URL to one of the links below.
@@ -678,8 +690,8 @@
             <ol class="setup-steps">
               <li>In Streamer.bot, connect OBS under <strong>Servers/Clients</strong>.</li>
               <li>Set the alert scene and source names below to match OBS, then <strong>Download .sb</strong> or <strong>Copy import string</strong>.</li>
-              <li>In Streamer.bot use <strong>Import</strong>, paste or open the file. Actions land in group <code>Quality Stream Kit</code> (same names overwrite on re-import).</li>
-              <li>Save this config, then check <strong>Streamer.bot ready</strong>.</li>
+              <li>In Streamer.bot use <strong>Import</strong> on that file or string. Actions land in group <code>Quality Stream Kit</code> (same names overwrite on re-import).</li>
+              <li>Save this config, then check <strong>Streamer.bot ready</strong> (unlocks alert preview Fire only).</li>
             </ol>
             <div class="field-grid">
               <label>Alert scene
@@ -691,8 +703,8 @@
             </div>
             <p class="field-hint">Defaults match starter pack (<code>Alerts Scene</code> / <code>Alerts</code>). If Alerts Scene is off under Scenes, point Alert scene at an enabled layout that has <code>Alerts</code>. Delay uses enter + hold + exit from Alerts.</p>
             <div class="sb-pack-actions">
-              <button type="button" id="btn-sb-download" class="btn">Download .sb</button>
-              <button type="button" id="btn-sb-copy" class="btn">Copy import string</button>
+              <button type="button" id="btn-sb-download" class="btn" title="Build quality-stream-kit-alerts.sb for Import in Streamer.bot">Download .sb</button>
+              <button type="button" id="btn-sb-copy" class="btn" title="Copy the import string for Streamer.bot Import">Copy import string</button>
             </div>
             <p id="sb-pack-status" class="field-hint" aria-live="polite"></p>
             <div id="sb-alert-urls" class="sb-url-list" aria-label="Alert action URLs"></div>
@@ -704,7 +716,7 @@
               <input name="streamerBot.confirmed" type="checkbox" id="tog-sb-ready">
               Streamer.bot ready
             </label>
-            <p class="field-hint">Turn this on only after OBS is linked and the alert pack is imported. Alert preview Fire stays disabled until then.</p>
+            <p class="field-hint">Turn this on only after OBS is linked and the alert pack is imported. It does not install actions; it only unlocks Alert preview Fire.</p>
           </div>
         </details>
       </section>

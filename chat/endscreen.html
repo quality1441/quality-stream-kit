@@ -191,6 +191,15 @@ function cardTitle(credits, key) {
 
 const params = new URLSearchParams(location.search);
 const demo = params.get("demo") === "1";
+const previewLite = params.get("preview") === "1";
+// Scroll / hold multiplier. Live stream default 1. Demo defaults faster so the reel
+// shows more cards; capture can pass rate=6 (etc.) for review GIFs.
+const rateParam = parseFloat(params.get("rate") || "");
+const scrollRate = Math.max(
+  0.5,
+  Math.min(12, Number.isFinite(rateParam) && rateParam > 0 ? rateParam : (demo ? 3 : 1))
+);
+if (previewLite) document.documentElement.classList.add("preview-lite");
 
 function creditName(value) {
   return String(value == null ? "" : value).replace(/@/g, "").toUpperCase();
@@ -727,7 +736,7 @@ function armLoop(reel, gen) {
   const sign = pass && pass.querySelector(".signoff");
   if (!pass || !sign) return;
   const frame = document.getElementById("credits-window");
-  const speed = Math.max(42, frame.clientHeight / 20);
+  const speed = Math.max(42, frame.clientHeight / 20) * scrollRate;
   let timer = 0;
   let move = 0;
   let currentY = 0;
@@ -782,7 +791,7 @@ function armLoop(reel, gen) {
       return;
     }
     const start = performance.now();
-    const ms = Math.max(400, (Math.abs(distance) / speed) * 1000);
+    const ms = Math.max(180, (Math.abs(distance) / speed) * 1000);
     function step(now) {
       if (node._glide !== token || !alive()) return;
       const t = Math.min(1, (now - start) / ms);
@@ -908,7 +917,7 @@ function armLoop(reel, gen) {
   }
 
   function restOnThanks(done) {
-    const holdFor = 8500;
+    const holdFor = Math.max(900, Math.round(8500 / scrollRate));
     const frameTop = frame.getBoundingClientRect().top;
     const frameMid = frameTop + frame.clientHeight / 2;
     const signBox = sign.getBoundingClientRect();
@@ -951,7 +960,7 @@ function armLoop(reel, gen) {
     }, 80);
   }
 
-  watchLip();
+  if (!previewLite) watchLip();
   run();
 }
 
